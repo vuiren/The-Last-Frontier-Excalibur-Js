@@ -3,9 +3,10 @@ import { FrontGroundYLevel, zLabels, Faction, TransitionEntry, destinationReache
 import { Resources } from "../../../resources";
 import { CityUnit } from "./cityUnit";
 import { BuildTask } from "../../buildTasks/buildTask";
-import { AssignedTaskComponent, BuilderComponent, BuildTaskComponent, LabelComponent, VacantComponent, WoodStorageComponent, WorkplaceComponent } from "../../components/components";
+import { AssignedBuildTaskComponent, AssignedDemolishTaskComponent, BuilderComponent, BuildTaskComponent, DemolishOrderComponent, LabelComponent, VacantComponent, WoodStorageComponent, WorkplaceComponent } from "../../components/components";
+import { Building } from "../../buildings/building";
 
-type BuilderState = 'idle' | 'toWorkplace' | 'toStorage' | 'toTask' | 'building';
+type BuilderState = 'idle' | 'toWorkplace' | 'toStorage' | 'toTask' | 'building' | 'toDemolish' | 'demolishing';
 type TransitionMap = {
     [From in BuilderState]?: {
         [To in BuilderState]?: TransitionEntry;
@@ -15,24 +16,31 @@ type TransitionMap = {
 export class Builder extends CityUnit {
     private transitions: TransitionMap = {
         'building': {
-            'toWorkplace': { action: () => this.releaseTask() },
-            'toStorage': { action: () => this.findStorage() },
+            'toWorkplace': { action: () => this.releaseBuildTask() },
+            'toStorage': { action: () => this.findStorageWithWood() },
         },
         'toTask': {
-            'toWorkplace': { action: () => this.releaseTask() },
-            'toStorage': { action: () => this.findStorage() },
+            'toWorkplace': { action: () => this.releaseBuildTask() },
+            'toStorage': { action: () => this.findStorageWithWood() },
             'building': { action: () => this.deliverWoodToTask(), delay: 400 },
         },
         'idle': {
-            'toStorage': { action: () => this.findStorage() },
+            'toStorage': { action: () => this.findStorageWithWood() },
         },
         'toStorage': {
             'toTask': { action: () => this.takeWoodFromStorage(), delay: 500 },
             'toWorkplace': { action: () => this.deliverWoodToStorage(), delay: 500 },
         },
         'toWorkplace': {
-            'toStorage': { action: () => this.findStorage() },
+            'toStorage': { action: () => this.findStorageForDelivery() },
             'idle': { delay: 500 }
+        },
+        'toDemolish': {
+            'demolishing': { delay: 300 },
+            'toWorkplace': { action: () => this.releaseDemolitionTask() },
+        },
+        'demolishing': {
+            'toWorkplace': { action: () => this.releaseDemolitionTask(), delay: 300 },
         },
     };
 
@@ -61,37 +69,12 @@ export class Builder extends CityUnit {
     onPreUpdate(_engine: Engine, elapsed: number) {
         this.transitionCooldown = Math.max(0, this.transitionCooldown - elapsed);
         this.updateState()
-
-        switch (this.state) {
-            case 'idle':
-                break
-            case 'building':
-                if (this.hasTask && this.assignedTask.task) {
-                    this.assignedTask.task.build(this.buildIncreaseRate * elapsed)
-                }
-                break
-            case 'toTask':
-                if (this.hasTask) {
-                    this.destination = this.assignedTask.task.globalPos
-                }
-                break
-            case 'toStorage':
-                if (this.storage !== undefined) {
-                    const pos = this.storage.owner?.get(TransformComponent).globalPos
-                    if (pos !== undefined) {
-                        this.destination = pos
-                    }
-                }
-                break
-            case 'toWorkplace':
-                this.destination = this.workplacePosition
-                break
-        }
+        this.executeState(elapsed)
 
         this.previousCarriedWoodAmount = this.carriedWoodAmount
 
         if (this.destinationReached(this.destination) || this.transitionCooldown > 0) {
-            this.vel.x = 0; // arrived: stand at the workplace
+            this.vel.x = 0; // arrived: stand still
             return;
         }
 
@@ -119,7 +102,8 @@ export class Builder extends CityUnit {
         const currentState = this.state
         switch (currentState) {
             case 'idle':
-                if (this.hasTask && this.woodStorages.entities.length > 0 && this.woodStorages.entities.some(x=>x.get(WoodStorageComponent).woodAmount > 0)) {
+                if (this.hasDemolitionTask) return 'toDemolish'
+                if (this.hasBuildTask && this.woodStorages.entities.some(x => x.get(WoodStorageComponent).woodAmount > 0)) {
                     return 'toTask'
                 }
                 if (!this.destinationReached(this.workplacePosition)) {
@@ -127,11 +111,11 @@ export class Builder extends CityUnit {
                 }
                 return 'idle'
             case 'toTask':
-                if (!this.hasTask) return 'toWorkplace'
+                if (!this.hasBuildTask) return 'toWorkplace'
 
-                if (!this.assignedTask.task.get(BuildTaskComponent).hasAllWood) {
+                if (!this.assignedBuildTask.task.get(BuildTaskComponent).hasAllWood) {
                     if (this.carriedWoodAmount > 0) {
-                        if (this.destinationReached(this.assignedTask.task.globalPos)) {
+                        if (this.destinationReached(this.assignedBuildTask.task.globalPos)) {
                             return 'building'
                         }
                         return 'toTask'
@@ -139,16 +123,16 @@ export class Builder extends CityUnit {
                     else
                         return 'toStorage'
                 }
-                if (this.destinationReached(this.assignedTask.task.globalPos)) {
+                if (this.destinationReached(this.assignedBuildTask.task.globalPos)) {
                     return 'building'
                 }
 
                 return 'toTask'
             case 'toStorage':
-                if (this.storage === undefined) return 'toWorkplace'
+                if (this.storage === undefined || this.storage.owner?.isKilled()) return 'toWorkplace'
 
                 if (this.destinationReached(this.storage.owner!.get(TransformComponent).globalPos)) {
-                    if (this.hasTask)
+                    if (this.hasBuildTask)
                         return 'toTask'
                     else
                         return 'toWorkplace'
@@ -156,27 +140,107 @@ export class Builder extends CityUnit {
 
                 return 'toStorage'
             case 'toWorkplace':
-                if (this.carriedWoodAmount > 0 && !this.hasTask) {
+                if (this.hasDemolitionTask) return 'toDemolish'
+                // Only head for storage if one exists, otherwise toWorkplace <-> toStorage flips every frame
+                if (this.carriedWoodAmount > 0 && !this.hasBuildTask && this.woodStorages.entities.length > 0) {
                     return 'toStorage'
                 }
                 if (this.destinationReached(this.workplacePosition)) return 'idle'
                 return 'toWorkplace'
             case 'building':
-                if (this.assignedTask?.task.isKilled()) return 'toWorkplace'
-                if (this.assignedTask?.task.get(BuildTaskComponent).hasAllWood)
+                if (this.assignedBuildTask?.task.isKilled()) return 'toWorkplace'
+                if (this.assignedBuildTask?.task.get(BuildTaskComponent).hasAllWood)
                     return 'building'
                 else return 'toStorage'
+            case 'toDemolish':
+                if (!this.hasDemolitionTask) return 'toWorkplace'
+                if (this.destinationReached(this.assignedDemolitionTask.building.pos)) return 'demolishing'
+                return 'toDemolish'
+            case 'demolishing':
+                // Building destroyed, order cancelled, or order taken over -> go home
+                if (!this.hasDemolitionTask) return 'toWorkplace'
+                return 'demolishing'
         }
 
         return 'idle'
     }
 
-    assignTask(task: BuildTask) {
-        this.addComponent(new AssignedTaskComponent(task));
+    executeState(elapsed: number) {
+        switch (this.state) {
+            case 'idle':
+                break
+            case 'building':
+                if (this.hasBuildTask && this.assignedBuildTask.task) {
+                    this.assignedBuildTask.task.build(this.buildIncreaseRate * elapsed)
+                }
+                break
+            case 'toTask':
+                if (this.hasBuildTask) {
+                    this.destination = this.assignedBuildTask.task.globalPos
+                }
+                break
+            case 'toStorage':
+                if (this.storage !== undefined) {
+                    const pos = this.storage.owner?.get(TransformComponent).globalPos
+                    if (pos !== undefined) {
+                        this.destination = pos
+                    }
+                }
+                break
+            case 'toWorkplace':
+                this.destination = this.workplacePosition
+                break
+            case 'toDemolish':
+                if (this.hasDemolitionTask) {
+                    this.destination = this.assignedDemolitionTask.building.pos
+                }
+                break
+            case 'demolishing':
+                if (this.hasDemolitionTask && this.transitionCooldown <= 0) {
+                    this.demolish(elapsed)
+                }
+                break
+        }
     }
 
-    private releaseTask() {
-        this.removeComponent(AssignedTaskComponent);
+    assignBuildTask(task: BuildTask) {
+        this.addComponent(new AssignedBuildTaskComponent(task));
+    }
+
+    /** Claims the building's demolish order. Returns false if someone else already holds it. */
+    assignDemolitionTask(building: Building): boolean {
+        const order = building.get(DemolishOrderComponent)
+        if (!order || !order.claim(this)) return false
+        this.addComponent(new AssignedDemolishTaskComponent(building))
+        return true
+    }
+
+    private releaseBuildTask() {
+        this.removeComponent(AssignedBuildTaskComponent);
+    }
+
+    private releaseDemolitionTask() {
+        const assigned = this.get(AssignedDemolishTaskComponent)
+        assigned?.building.get(DemolishOrderComponent)?.release(this)
+        this.removeComponent(AssignedDemolishTaskComponent)
+    }
+
+    private demolish(elapsed: number) {
+        const building = this.assignedDemolitionTask.building
+        const order = building.get(DemolishOrderComponent)
+        if (!order) return
+
+        order.progress += elapsed
+        if (!order.isDone) return
+
+        // Salvage what fits in the builder's hands; the toWorkplace -> toStorage path delivers it
+        const salvage = Math.min(order.woodRefund, this.carryCapacity - this.carriedWoodAmount)
+        if (salvage > 0) {
+            this.carriedWoodAmount += salvage
+            this.updateWoodLabel()
+        }
+
+        building.onDeath() // kills it; next frame hasDemolitionTask is false -> toWorkplace
     }
 
     private destinationReached(destination: Vector) {
@@ -184,8 +248,11 @@ export class Builder extends CityUnit {
     }
 
     onPreKill() {
-        const assigned = this.get(AssignedTaskComponent);
+        const assigned = this.get(AssignedBuildTaskComponent);
         if (assigned && !assigned.task.isKilled()) assigned.task.addComponent(new VacantComponent());
+
+        const demolition = this.get(AssignedDemolishTaskComponent);
+        demolition?.building.get(DemolishOrderComponent)?.release(this);
 
         this.workplace?.onWorkerLost(this);
     }
@@ -201,23 +268,36 @@ export class Builder extends CityUnit {
         }
 
         this.state = to
-
     }
 
-    findStorage() {
-        this.storage = undefined
+    /** For picking wood up: nearest storage that actually has some. */
+    private findStorageWithWood() {
+        this.storage = this.closestStorage(s => s.woodAmount > 0)
+    }
+
+    /** For dropping wood off: nearest storage, even an empty one. */
+    private findStorageForDelivery() {
+        this.storage = this.closestStorage(() => true)
+    }
+
+    private closestStorage(filter: (s: WoodStorageComponent) => boolean): WoodStorageComponent | undefined {
+        let best: WoodStorageComponent | undefined
+        let bestDist = Infinity
         for (const e of this.woodStorages.entities) {
             const storage = e.get(WoodStorageComponent)
-            if (storage.woodAmount > 0) {
-                this.storage = storage
-                break
+            if (!filter(storage)) continue
+            const dist = e.get(TransformComponent)!.globalPos.distance(this.pos)
+            if (dist < bestDist) {
+                bestDist = dist
+                best = storage
             }
         }
+        return best
     }
 
     takeWoodFromStorage() {
-        if (!this.storage || !this.assignedTask) return
-        const needed = this.assignedTask.task.get(BuildTaskComponent).requiredWoodAmount
+        if (!this.storage || !this.assignedBuildTask) return
+        const needed = this.assignedBuildTask.task.get(BuildTaskComponent).remainingWood
         const want = Math.min(this.carryCapacity, needed) - this.carriedWoodAmount
         const amount = Math.max(0, Math.min(want, this.storage.woodAmount))
 
@@ -225,31 +305,18 @@ export class Builder extends CityUnit {
         this.carriedWoodAmount += amount
         this.storage = undefined
 
-        this.get(LabelComponent).refresh()
-        if (this.carriedWoodAmount <= 0) {
-            this.get(LabelComponent).hide()
-        } else {
-            this.get(LabelComponent).show()
-        }
+        this.updateWoodLabel()
     }
 
     deliverWoodToTask() {
-        if (this.assignedTask === undefined) return
-        const taskComponent = this.assignedTask?.task.get(BuildTaskComponent)
+        if (this.assignedBuildTask === undefined) return
+        const taskComponent = this.assignedBuildTask?.task.get(BuildTaskComponent)
         if (taskComponent === undefined) return
         if (taskComponent.hasAllWood) return
 
-        const woodToDeliver = Math.min(taskComponent.remainingWood, this.carriedWoodAmount)
-        taskComponent.deliver(woodToDeliver)
-        this.carriedWoodAmount -= woodToDeliver
+        this.carriedWoodAmount -= taskComponent.deliver(this.carriedWoodAmount)
 
-        this.get(LabelComponent).refresh()
-
-        if (this.carriedWoodAmount <= 0) {
-            this.get(LabelComponent).hide()
-        } else {
-            this.get(LabelComponent).show()
-        }
+        this.updateWoodLabel()
     }
 
     deliverWoodToStorage() {
@@ -257,18 +324,32 @@ export class Builder extends CityUnit {
 
         this.storage.addWood(this.carriedWoodAmount)
         this.carriedWoodAmount = 0
-        this.get(LabelComponent).refresh()
+        this.storage = undefined
 
-        if (this.carriedWoodAmount <= 0) {
-            this.get(LabelComponent).hide()
-        } else {
-            this.get(LabelComponent).show()
-        }
+        this.updateWoodLabel()
     }
 
-    get assignedTask() { return this.get(AssignedTaskComponent) }
+    private updateWoodLabel() {
+        const label = this.get(LabelComponent)
+        label.refresh()
+        if (this.carriedWoodAmount <= 0) label.hide()
+        else label.show()
+    }
 
-    get hasTask() {
-        return !(this.assignedTask === undefined || this.assignedTask?.task.isKilled())
+    get assignedBuildTask() { return this.get(AssignedBuildTaskComponent) }
+
+    get hasBuildTask() {
+        return !(this.assignedBuildTask === undefined || this.assignedBuildTask?.task.isKilled())
+    }
+
+    get assignedDemolitionTask() {
+        return this.get(AssignedDemolishTaskComponent)
+    }
+
+    /** Still valid only while the building lives, still has an order, and that order is ours. */
+    get hasDemolitionTask() {
+        const assigned = this.assignedDemolitionTask
+        if (!assigned || assigned.building.isKilled()) return false
+        return assigned.building.get(DemolishOrderComponent)?.isClaimedBy(this) ?? false
     }
 }

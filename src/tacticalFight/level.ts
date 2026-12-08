@@ -11,6 +11,7 @@ import { BuildingComponent, BuildTaskComponent, CombatantComponent, GroupableCom
 import { UnemployedManager } from "./managers/unemployedManager";
 import { BuildersManager } from "./managers/buildersManager";
 import { ActiveOrdersManager } from "./managers/activeOrdersManager";
+import { WinLoseManager } from "./managers/winLoseManager";
 
 export class MyLevel extends Scene {
     private unitsCollisionManager!: UnitsCollisionManager;
@@ -20,6 +21,7 @@ export class MyLevel extends Scene {
     private readonly unemployedManager: UnemployedManager = new UnemployedManager(this)
     private readonly buildersManager: BuildersManager = new BuildersManager(this)
     private readonly activeOrdersManager: ActiveOrdersManager = new ActiveOrdersManager()
+    private winLoseManager!: WinLoseManager
     private buildManager!: BuildManager;
 
     private dashOffset = 0;
@@ -30,6 +32,11 @@ export class MyLevel extends Scene {
     private movingCameraLeft = false;
 
     override onInitialize(engine: Engine): void {
+        this.winLoseManager = new WinLoseManager(this)
+
+        this.winLoseManager.events.on('won', () => this.showFightResult('won'));
+        this.winLoseManager.events.on('lost', () => this.showFightResult('lost'));
+
         const pointers = this.world.query([PointerComponent]);
 
         pointers.entityAdded$.subscribe(e => {
@@ -205,6 +212,21 @@ export class MyLevel extends Scene {
             cooldownTimer.reset();
             cooldownTimer.start();
         });
+    }
+
+    private showFightResult(outcome: 'won' | 'lost') {
+        const root = document.getElementById('fight-result') as HTMLElement;
+        const title = document.getElementById('fight-result-title') as HTMLElement;
+        const text = document.getElementById('fight-result-text') as HTMLElement;
+        const restart = document.getElementById('fight-result-restart') as HTMLButtonElement;
+
+        root.dataset.outcome = outcome;
+        title.textContent = outcome === 'won' ? 'You win' : 'You lose';
+        text.textContent = outcome === 'won' ? 'The infection is cleared.' : 'Your base has fallen.';
+        root.hidden = false;
+
+        this.engine.timescale = 0.5;
+        restart.onclick = () => window.location.reload();
     }
 }
 

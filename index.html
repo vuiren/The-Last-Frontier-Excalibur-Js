@@ -11,7 +11,7 @@
 
 <body>
   <script type="module" src="./src/main.ts"></script>
-  
+
   <div id="ui-overlay">
 
     <div id="strategic-map-ui" hidden>
@@ -59,11 +59,14 @@
         <button class="game-button" id="cancel-building" aria-label="Cancel building">X</button>
         <button class="game-button" id="place-barricade" aria-label="Place barricade">Barricade</button>
         <button class="game-button" id="place-farm" aria-label="Place farm">Farm</button>
-        <button class="game-button" id="place-builder-outpost" aria-label="Place builder outpost">Builder Outpost</button>
+        <button class="game-button" id="place-builder-outpost" aria-label="Place builder outpost">Builder
+          Outpost</button>
         <button class="game-button" id="place-storage" aria-label="Place storage">Storage</button>
-        <button class="game-button" id="place-woodcutters-home" aria-label="Place woodcutters home">Woodcutters Home</button>
+        <button class="game-button" id="place-woodcutters-home" aria-label="Place woodcutters home">Woodcutters
+          Home</button>
         <button class="game-button" id="place-log" aria-label="Place log">Log</button>
-        <button class="game-button" id="place-unemployed-rest-place" aria-label="Place unemployed rest place">Unemployed Rest Place</button>
+        <button class="game-button" id="place-unemployed-rest-place" aria-label="Place unemployed rest place">Unemployed
+          Rest Place</button>
       </div>
 
       <div class="button-bar">
@@ -76,6 +79,14 @@
       <div class="button-bar">
         <div id="food-counter">Food: 0/0</div>
         <div id="metal-counter">Metal: 0/0</div>
+      </div>
+    </div>
+
+    <div id="fight-result" class="fight-result" hidden role="alertdialog" aria-live="assertive">
+      <div class="fight-result__card">
+        <h1 id="fight-result-title" class="fight-result__title">You win</h1>
+        <p id="fight-result-text" class="fight-result__text">The infection is cleared.</p>
+        <button class="game-button" id="fight-result-restart" aria-label="Play again">Play again</button>
       </div>
     </div>
   </div>

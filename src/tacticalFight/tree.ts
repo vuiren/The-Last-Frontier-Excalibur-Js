@@ -17,15 +17,11 @@ export class Tree extends Actor {
         this.addComponent(new IconComponent(vec(-8, -72), Resources.CutOrderAxe, () => "Idle", { scale: vec(0.5, 0.5) }))
 
         this.on("pointerdown", this.onPointerDown.bind(this));
-
-        this.pointer.useColliderShape = false;
-
     }
 
-override onInitialize(_engine: Engine): void {
-    this.get(AnimComponent).play("Idle");
-    this.collider.update();         // and a collider refresh
-}
+    override onInitialize(_engine: Engine): void {
+        this.get(AnimComponent).play("Idle");
+    }
 
     onPointerDown() {
         if (!this.activeOrders.cutOrderActive) return

@@ -42,12 +42,13 @@ export class BuilderComponent extends Component {
 export class UnemployedUnitComponent extends Component {
     constructor(public readonly unemployed: UnemployedUnit, public foundPlace: boolean) { super(); }
 }
-export class AssignedTaskComponent extends Component {
+export class AssignedBuildTaskComponent extends Component {
     constructor(public readonly task: BuildTask) { super(); }
 }
-export class ClaimedTaskComponent extends Component {
+export class ClaimedBuildTaskComponent extends Component {
     constructor(public readonly task: BuildTask) { super(); }
 }
+
 export class VacantComponent extends Component { }
 
 export class WoodStorageComponent extends Component {
@@ -282,4 +283,31 @@ export class UnemployedPlaceComponent extends Component {
 }
 
 export class CutOrderComponent extends Component {}
-export class DemolishOrderComponent extends Component {}
+export class DemolishOrderComponent extends Component {
+    progress = 0;
+    private claimedBy?: Entity;
+
+    constructor(
+        public readonly duration = 3000,  // ms of work
+        public readonly woodRefund = 0,   // wood salvaged on completion
+    ) { super(); }
+
+    get isClaimed() { return this.claimedBy !== undefined && !this.claimedBy.isKilled(); }
+    get isDone() { return this.progress >= this.duration; }
+
+    isClaimedBy(by: Entity) { return this.claimedBy === by && !by.isKilled(); }
+
+    claim(by: Entity): boolean {
+        if (this.isClaimed && this.claimedBy !== by) return false;
+        this.claimedBy = by;
+        return true;
+    }
+
+    release(by: Entity) {
+        if (this.claimedBy === by) this.claimedBy = undefined;
+    }
+}
+
+export class AssignedDemolishTaskComponent extends Component {
+    constructor(public readonly building: Building) { super(); }
+}

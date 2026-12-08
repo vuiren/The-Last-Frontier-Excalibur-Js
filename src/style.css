@@ -234,3 +234,32 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .node-panel__stripe { transition: none; }
 }
+
+.fight-result {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+  pointer-events: all;
+}
+.fight-result[hidden] { display: none; }
+
+.fight-result__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75em;
+  padding: 1.5em 2.5em;
+  border-radius: 14px;
+  border: 1px solid var(--btn-border);
+  background: var(--page-bg);
+  color: var(--btn-text);
+  text-align: center;
+}
+.fight-result__title { margin: 0; font-size: 2.5em; }
+.fight-result__text  { margin: 0; color: var(--btn-text-disabled); }
+
+.fight-result[data-outcome="won"]  .fight-result__title { color: var(--owner-player); }
+.fight-result[data-outcome="lost"] .fight-result__title { color: var(--owner-enemy); }
