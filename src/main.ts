@@ -1,7 +1,7 @@
 import { Color, DisplayMode, Engine, FadeInOut } from "excalibur";
 import { loader } from "./resources";
-import { MyLevel } from "./tacticalFight/level";
-import { StrategicMap } from "./strategicMap/strategicMap";
+import { FightLevel1 } from "./tacticalFight/fightLevel1";
+import { HubLevel } from "./tacticalFight/hubLevel";
 
 // Goal is to keep main.ts small and just enough to configure the engine
 
@@ -13,8 +13,8 @@ const game = new Engine({
   snapToPixel: true,
   pixelArt: true, // pixelArt will turn on the correct settings to render pixel art without jaggies or shimmering artifacts
   scenes: {
-    start: StrategicMap,
-    fight: MyLevel
+    start: HubLevel,
+    fight: FightLevel1,
   },
   physics: {
     enabled: false,

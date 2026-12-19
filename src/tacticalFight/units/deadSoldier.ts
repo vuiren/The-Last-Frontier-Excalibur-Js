@@ -32,7 +32,7 @@ export class DeadSoldier extends Actor {
 
     override onPreUpdate(engine: Engine, delta: number): void {
         this.revivalProgress += this.revivalProgressIncreaseRate * delta;
-        this.progressBar.setValue(this.revivalProgress);
+        this.progressBar.setValue(this.revivalProgress, 1000, 1000);
 
         if (!this.spawnedUnit && this.revivalProgress >= 1000) {
             this.entitySpawner.spawnEnemyUnit(this.pos.x, "enemyZombie");

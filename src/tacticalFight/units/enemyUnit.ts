@@ -1,4 +1,4 @@
-import { Query, Vector } from "excalibur";
+import { Query, vec, Vector } from "excalibur";
 import { HorizontalDirection } from "../../constants";
 import { Unit, UnitActivity } from "./unit";
 import { ICombatant } from "../combatant";
@@ -10,13 +10,24 @@ export class EnemyUnit extends Unit {
     private currentAggression: number = 0;
     private aggressionThreshold: number = 50; // Amount of aggression needed to start chasing the player
     private detectedEnemy: ICombatant | null = null;
+    private isStunned: boolean = false;
+    private stunTimer: number = 1
+    private remainingStun: number = 0
+    private randomSelectedMoveDirection: Vector = Vector.Left
 
     constructor(posX: number, allUnits: Query<typeof CombatantComponent>, config: UnitConfig) {
         super(posX, config, allUnits);
+        this.randomSelectedMoveDirection = Math.random() <= 0.5 ? Vector.Left : Vector.Right;
     }
 
     protected override selectActivity(): UnitActivity {
         if (this.isDead) return "dead";
+        if (this.isStunned) {
+            if (this.remainingStun <= 0)
+                return "idle"
+            else
+                return "stunned"
+        }
         this.detectedEnemy = this.findBestEnemy();
 
         // Attack takes priority over everything
@@ -32,7 +43,7 @@ export class EnemyUnit extends Unit {
         return "idle";
     }
 
-    protected override onUpdateActivity(activity: UnitActivity): void {
+    protected override onUpdateActivity(activity: UnitActivity, _elapsedMs: number): void {
         const enemy = this.detectedEnemy;
 
         switch (activity) {
@@ -49,9 +60,14 @@ export class EnemyUnit extends Unit {
                 this.moveTowardDestination();
                 break;
             case "stunned":
-                this.vel = this.lastDamageDirection === HorizontalDirection.Right
-                    ? Vector.Left.scale(15)
-                    : Vector.Right.scale(15);
+                this.remainingStun -= _elapsedMs / 1000
+                if (this.remainingStun <= 0)
+                    this.isStunned = false
+
+                if (this.lastDamageDirection !== undefined) {
+                    const dirX = this.lastDamageDirection === HorizontalDirection.Left ? -3 : 3;
+                    this.vel = vec(dirX, 0)
+                }
                 break;
             case "chasing":
                 if (enemy) {
@@ -62,9 +78,8 @@ export class EnemyUnit extends Unit {
                 if (this.groupRef !== null && this.groupRef.leader !== this) return; // Only lead unit should pick random destination while idle
                 if (this.timeInCurrentActivity > this.wanderTimer) {
                     // Pick a new random destination within a certain radius
-                    const randomDirection = Math.random() <= 0.5 ? Vector.Left : Vector.Right;
                     const randomDistance = 15 + Math.random() * 15;
-                    const newDestination = this.pos.add(randomDirection.scale(randomDistance));
+                    const newDestination = this.pos.add(this.randomSelectedMoveDirection.scale(randomDistance));
                     this.moveTo(newDestination);
                 }
 
@@ -76,6 +91,7 @@ export class EnemyUnit extends Unit {
         switch (activity) {
             case "idle":
                 this.vel = Vector.Zero;
+
                 break;
             case "dead":
                 this.vel = Vector.Zero;
@@ -83,26 +99,24 @@ export class EnemyUnit extends Unit {
         }
     }
 
-    override takeDamage(damage: number, hitDirection: HorizontalDirection): void {
-        super.takeDamage(damage, hitDirection);
-
-        if (this.isDead) return;
-
-        this.increaseAggression(damage);
-        const { hitReactChance } = this.config;
-        if (hitReactChance && Math.random() > hitReactChance) return;
-
-        const knockback = hitDirection === HorizontalDirection.Right
-            ? this.pos.sub(new Vector(50, 0))
-            : this.pos.add(new Vector(50, 0));
-
-        this.moveTo(knockback);
+    protected override onExitActivity(_activity: UnitActivity): void {
+        switch (_activity) {
+            case "attacking":
+                this.randomSelectedMoveDirection = Math.random() <= 0.5 ? Vector.Left : Vector.Right;
+                break;
+        }
     }
 
-    increaseAggression(amount: number): void {
-        this.currentAggression += amount;
-        if (this.currentAggression > this.aggressionThreshold) {
-            //  this.moveTo()
+    override takeDamage(damage: number, hitDirection: HorizontalDirection): void {
+        const wasAttackedFromBehind = hitDirection === this.lookDirection
+        const multipliedDamage = wasAttackedFromBehind ? damage * this.config.damageMultiplierWhenShotFromBehind : damage
+        super.takeDamage(multipliedDamage, hitDirection);
+
+        this.currentAggression += damage;
+
+        if (wasAttackedFromBehind) {
+            this.isStunned = true
+            this.remainingStun = this.stunTimer
         }
     }
 }

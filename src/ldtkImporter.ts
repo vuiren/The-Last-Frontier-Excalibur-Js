@@ -26,7 +26,15 @@ export function registerLevelFactories(
     resource.registerEntityIdentifierFactories({
         // --- Player units (Units layer) ---
         PlayerSoldier: ({ worldPos }: FactoryProps) => {
-            return entitySpawner.spawnPlayerUnit(worldPos.x, 'playerSoldier');
+            return entitySpawner.spawnSoldierUnit(worldPos.x);
+        },
+
+        UnclaimedSoldier: ({ worldPos }: FactoryProps) => {
+            return entitySpawner.spawnUnclaimedSoldierUnit(worldPos.x);
+        },
+
+        PlayerScout: ({ worldPos }: FactoryProps) => {
+            return entitySpawner.spawnScoutUnit(worldPos.x);
         },
 
         // --- Enemy units (Zombies layer) ---
@@ -77,7 +85,7 @@ export function registerLevelFactories(
 export function importLdtkLevel(
     scene: Scene,
     deps: LevelImportDeps,
-    resource: LdtkResource = Resources.FirstLevel,
+    resource: LdtkResource,
 ): void {
     registerLevelFactories(deps, resource);
 

@@ -31,7 +31,7 @@ export class InfectedBuilding extends Building {
 
     override onPreUpdate(engine: Engine, delta: number): void {
         this.spawnProgress += this.spawnProgressIncreaseRate * delta;
-        this.progressBar.setValue(this.spawnProgress);
+        this.progressBar.setValue(this.spawnProgress, this.spawnDelay, 1000);
 
         if (this.spawnProgress >= this.spawnDelay) {
             this.spawnProgress = 0;

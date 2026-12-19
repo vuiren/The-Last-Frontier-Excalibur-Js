@@ -1,29 +1,30 @@
 import { Vector, Engine, Color, Query } from "excalibur";
-import { ICombatant } from "../combatant";
-import { HorizontalDirection } from "../../constants";
-import { Group } from "../group";
-import { UnitMoveMarker } from "../unitMoveMarker";
-import { Unit, UnitActivity } from "./unit";
-import { EntitySpawner } from "../entitySpawner";
-import { GroupsManager } from "../managers/groupsManager";
-import { UnitConfig } from "./unitConfigs";
-import { ResourcesManager } from "../managers/resourcesManager";
-import { CombatantComponent } from "../components/components";
+import { ICombatant } from "../../combatant";
+import { HorizontalDirection } from "../../../constants";
+import { Group } from "../../group";
+import { UnitMoveMarker } from "../../unitMoveMarker";
+import { Unit, UnitActivity } from "../unit";
+import { EntitySpawner } from "../../entitySpawner";
+import { GroupsManager } from "../../managers/groupsManager";
+import { UnitConfig } from "../unitConfigs";
+import { ResourcesManager } from "../../managers/resourcesManager";
+import { CombatantComponent } from "../../components/components";
+
 
 export class PlayerUnit extends Unit {
-    private isSelected = false;
-    private moveMarker!: UnitMoveMarker;
-    private hasSightedEnemy = false;
-    private hasActiveOrder = false;
-    private bestEnemy: ICombatant | null = null;
+    protected isSelected = false;
+    protected moveMarker!: UnitMoveMarker;
+    protected hasSightedEnemy = false;
+    protected hasActiveOrder = false;
+    protected bestEnemy: ICombatant | null = null;
 
     constructor(
         posX: number,
         allCombatants: Query<typeof CombatantComponent>,
         config: UnitConfig,
-        private readonly groupsManager: GroupsManager,
-        private readonly entitySpawner: EntitySpawner,
-        private readonly resourcesManager: ResourcesManager
+        protected readonly groupsManager: GroupsManager,
+        protected readonly entitySpawner: EntitySpawner,
+        protected readonly resourcesManager: ResourcesManager
     ) {
         super(posX, config, allCombatants);
     }
@@ -42,9 +43,8 @@ export class PlayerUnit extends Unit {
 
     override onPointerEnter() {
         super.onPointerEnter();
-        if (this.activity === "idle") {
-            this.toggleFollowerMarkers(true);
-        }
+        this.toggleFollowerMarkers(true);
+
     }
 
     override onPointerLeave() {
@@ -55,12 +55,12 @@ export class PlayerUnit extends Unit {
     //  Group split                                                         //
     // ------------------------------------------------------------------ //
 
-    private toggleFollowerMarkers(set: boolean): void {
+    protected toggleFollowerMarkers(set: boolean): void {
         if (!this.groupRef || this.groupRef.leader.id === this.id) return;
         this.moveMarker.setFollowerMode(set);
     }
 
-    private extractFromGroupIfFollower(): void {
+    protected extractFromGroupIfFollower(): void {
         if (!this.groupRef || this.groupRef.leader.id === this.id) return;
         this.groupsManager.removeFromAnyGroup(this);
     }
@@ -85,9 +85,11 @@ export class PlayerUnit extends Unit {
             this.hasActiveOrder = false;
         }
 
+        const gotEnemy = this.bestEnemy && this.isInAttackRange(this.bestEnemy)
+
         switch (this.activity) {
             case "moving":
-                if (!this.hasActiveOrder && this.bestEnemy && this.isInAttackRange(this.bestEnemy)) {
+                if (!this.hasActiveOrder && gotEnemy) {
                     return "attacking";
                 }
                 if (isOutOfDistanceFromDestination) return "moving";
@@ -95,11 +97,11 @@ export class PlayerUnit extends Unit {
 
             case "attacking":
                 if (isOutOfDistanceFromDestination) return "moving";
-                if (this.bestEnemy && this.isInAttackRange(this.bestEnemy)) return "attacking";
+                if (gotEnemy) return "attacking";
                 return "idle";
         }
 
-        if (this.bestEnemy && this.isInAttackRange(this.bestEnemy)) return "attacking";
+        if (gotEnemy) return "attacking";
         if (isOutOfDistanceFromDestination) return "moving";
         if (this.isUnitHovered) return "greeting";
         return "idle";
@@ -119,11 +121,13 @@ export class PlayerUnit extends Unit {
         }
     }
 
-    protected override onUpdateActivity(activity: UnitActivity): void {
+    protected override onUpdateActivity(activity: UnitActivity, _elapsedMs: number): void {
         switch (activity) {
             case "attacking":
+                if (!this.bestEnemy) return
                 this.vel.setTo(0, 0);
                 this.tryPerformAttack(this.bestEnemy!);
+                this.lookAtTarget(this.bestEnemy!.globalPos.x)
                 break;
             case "moving":
                 this.moveTowardDestination();
@@ -134,7 +138,7 @@ export class PlayerUnit extends Unit {
         }
     }
 
-    private tryPerformAttack(enemy: ICombatant): void {
+    protected tryPerformAttack(enemy: ICombatant): void {
         if (!enemy) return;
         if (this.attackCooldown <= 0) {
             this.performAttack(enemy);
@@ -171,7 +175,7 @@ export class PlayerUnit extends Unit {
         this.propagateToGroupMembers(m => m.deselect());
     }
 
-    private propagateToGroupMembers(action: (member: PlayerUnit) => void): void {
+    protected propagateToGroupMembers(action: (member: PlayerUnit) => void): void {
         if (!this.groupRef || this.groupRef.leader.id !== this.id) return;
         for (const member of this.groupRef.members) {
             if (member.id !== this.id && member instanceof PlayerUnit) {
@@ -202,7 +206,7 @@ export class PlayerUnit extends Unit {
         }
     }
 
-    override cleanUpOnDeath(): void {
+    protected override cleanUpOnDeath(): void {
         super.cleanUpOnDeath();
         this.deselect();
         this.moveMarker.kill();

@@ -52,22 +52,20 @@ export class ProgressBar extends Actor {
       })
     );
 
-    this.hide()
+    this.hide(0)
   }
 
-  delay: number = 1000
-
-  show(): void {
+  show(showDelay: number, hideDelay: number): void {
     this.actions.clearActions()
-    this.actions.fade(1, this.delay).delay(1000).fade(0, this.delay)
+    this.actions.fade(1, showDelay).delay(1000).fade(0, hideDelay)
   }
 
-  hide(): void {
+  hide(hideDelay: number): void {
     this.actions.clearActions()
-    this.actions.fade(0, this.delay)
+    this.actions.fade(0, hideDelay)
   }
 
-  setValue(current: number, max?: number): void {
+  setValue(current: number, max?: number, showDelay?: number): void {
     const maxChanged = max !== undefined && max !== this.maxValue;
     if (max !== undefined) this.maxValue = max;
 
@@ -79,7 +77,8 @@ export class ProgressBar extends Actor {
       this.fill.width = Math.max(this.barWidth * this.progress, 0.01);
     }
 
-    this.show()
+    if (showDelay !== undefined)
+      this.show(showDelay, showDelay)
   }
 
   setColor(color: Color): void {

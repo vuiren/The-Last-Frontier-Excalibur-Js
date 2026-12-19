@@ -255,6 +255,7 @@ export class UnemployedPlaceComponent extends Component {
 
         const standingPosition = this.standingPosition(slot).add(vec(0, this.yOffset))
         unit.setDestination(standingPosition)
+        unit.restPlace = this;
         this.slots[slot] = unit;
 
         if (this.isFull) this.owner?.removeComponent(VacantComponent);

@@ -4,12 +4,12 @@ import { ICombatant, IGroupable } from "../combatant";
 import { Group } from "../group";
 import { ProgressBar } from "../../progressBar";
 import { queryNearby } from "../proximityQuery";
-import { HorizontalDirection, Faction, FrontGroundYLevel, AttackType, zLabels } from "../../constants";
+import { HorizontalDirection, Faction, FrontGroundYLevel, AttackType, zLabels, isHostile } from "../../constants";
 import { UnitConfig } from "./unitConfigs";
 import { CombatantComponent, GroupableComponent } from "../components/components";
 import { AnimComponent } from "../components/animComponent";
 
-export type UnitActivity = "idle" | "greeting" | "moving" | "stunned" | "chasing" | "attacking" | "dead" | "busy";
+export type UnitActivity = "idle" | "greeting" | "moving" | "stunned" | "chasing" | "attacking" | "dead" | "busy" | "buildingBarricade";
 
 const ACTIVITY_ANIMATION: Partial<Record<UnitActivity, string>> = {
     idle: "Idle",
@@ -17,10 +17,12 @@ const ACTIVITY_ANIMATION: Partial<Record<UnitActivity, string>> = {
     moving: "Walking",
     stunned: "Walking",
     attacking: "Shooting",
+    buildingBarricade: "Idle"
 };
 
 export class Unit extends Actor implements ICombatant, IGroupable {
     health: number;
+    maxHealth: number;
     groupRef: Group | null = null;
     lookDirection: HorizontalDirection = HorizontalDirection.Right;
     orderedDestination: Vector;
@@ -36,10 +38,11 @@ export class Unit extends Actor implements ICombatant, IGroupable {
     lastDamageDirection: HorizontalDirection | null = null;
     private healthBar: ProgressBar;
 
-    constructor(startX: number, protected config: UnitConfig, private allCombatants: Query<typeof CombatantComponent>) {
+    constructor(startX: number, protected config: UnitConfig, protected readonly allCombatants: Query<typeof CombatantComponent>) {
         const startPosition = vec(startX, FrontGroundYLevel);
         super({ name: 'Unit', pos: startPosition, width: 16, height: 16, anchor: vec(0.5, 1), z: zLabels.Units });
         this.health = config.health;
+        this.maxHealth = config.health
         this.faction = config.faction;
         this.orderedDestination = this.globalPos
 
@@ -101,17 +104,19 @@ export class Unit extends Actor implements ICombatant, IGroupable {
         this.activity = this.selectActivity();
 
         if (this.activity !== previousActivity) {
+            this.onExitActivity(previousActivity)
             this.onEnterActivity(this.activity, previousActivity);
             this.playAnimation(this.GetActivityAnimation(this.activity));
             this.timeInCurrentActivity = 0;
         }
 
         this.timeInCurrentActivity += _elapsedMs;
-        this.onUpdateActivity(this.activity);
+        this.onUpdateActivity(this.activity, _elapsedMs);
     }
 
     protected onEnterActivity(_activity: UnitActivity, _from: UnitActivity): void { }
-    protected onUpdateActivity(_activity: UnitActivity): void { }
+    protected onUpdateActivity(_activity: UnitActivity, _elapsedMs: number): void { }
+    protected onExitActivity(_activity: UnitActivity): void { }
     protected selectActivity(): UnitActivity { return "idle"; }
 
     protected GetActivityAnimation(activity: UnitActivity): string {
@@ -164,7 +169,7 @@ export class Unit extends Actor implements ICombatant, IGroupable {
             origin: this.pos,
             radius: this.config.detectionRange,
             excludeSelf: this,
-        }).filter(c => this.isHostile(c) && !c.isDead);
+        }).filter(c => isHostile(this.faction, c.faction) && !c.isDead);
 
         for (const c of candidates) {
             const d = c.globalPos.distance(this.pos);
@@ -196,6 +201,12 @@ export class Unit extends Actor implements ICombatant, IGroupable {
         return target.globalPos.distance(this.pos) < this.effectiveAttackRange;
     }
 
+    protected lookAtTarget(targetPosX: number) {
+        this.lookDirection = targetPosX < this.globalPos.x
+            ? HorizontalDirection.Left
+            : HorizontalDirection.Right;
+    }
+
     performAttack(target: ICombatant): void {
         if (this.config.attackType === AttackType.Melee) {
             target.takeDamage(this.config.attackDamage, this.lookDirection);
@@ -210,7 +221,7 @@ export class Unit extends Actor implements ICombatant, IGroupable {
         this.tookDamageLastFrame = true;
         this.lastDamageDirection = hitDirection;
         this.health -= damage;
-        this.healthBar.setValue(this.health);
+        this.healthBar.setValue(this.health, this.maxHealth, 1000);
         if (this.health <= 0) {
             this.isDead = true;
             this.cleanUpOnDeath();
@@ -220,7 +231,7 @@ export class Unit extends Actor implements ICombatant, IGroupable {
         }
     }
 
-    cleanUpOnDeath(): void {
+    protected cleanUpOnDeath(): void {
     }
 
     protected setTint(color: Color): void { this.get(AnimComponent).setTint(color); }
@@ -231,11 +242,6 @@ export class Unit extends Actor implements ICombatant, IGroupable {
     // ------------------------------------------------------------------ //
     //  Misc                                                                //
     // ------------------------------------------------------------------ //
-
-
-    isHostile(other: ICombatant): boolean {
-        return other.faction !== this.faction;
-    }
 
     joinGroup(group: Group): void { this.groupRef = group; }
     leaveGroup(): void { this.groupRef = null; }

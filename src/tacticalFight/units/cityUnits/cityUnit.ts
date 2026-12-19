@@ -13,6 +13,9 @@ export class CityUnit extends Actor implements ICombatant {
 
     destination: Vector;
 
+    /** Set by EntitySpawner: called once when this unit is killed in combat (not when it is hired/replaced). */
+    onDied: ((posX: number) => void) | null = null;
+
     constructor(config: ActorArgs, graphics: AsepriteResource, health: number, faction: Faction, attackPriority: number) {
         super(config)
         this.health = health;
@@ -29,8 +32,18 @@ export class CityUnit extends Actor implements ICombatant {
         this.playAnimation("Idle")
     }
 
-    takeDamage(damage: number, hitDirection: HorizontalDirection): void {
-        throw new Error("Method not implemented.");
+    takeDamage(damage: number, _hitDirection: HorizontalDirection): void {
+        if (this.isDead) return;
+        this.health -= damage;
+
+        if (this.health <= 0) {
+            this.isDead = true;
+            this.vel = Vector.Zero;
+            this.onDied?.(this.pos.x);
+            this.kill(); // subclasses' onPreKill frees their workplace slot / claimed tree / task
+        } else {
+            this.actions.blink(100, 50, 1);
+        }
     }
 
     setDestination(destination: Vector) {

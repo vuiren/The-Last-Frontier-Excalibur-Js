@@ -3,6 +3,7 @@ import { Faction } from "../../constants";
 import { BuildingComponent, CombatantComponent } from "../components/components";
 import { PlayerBase } from "../buildings/playerBase";
 import { DeadSoldier } from "../units/deadSoldier";
+import { DeadCitizen } from "../units/deadCitizen";
 
 export type FightOutcome = "won" | "lost";
 
@@ -15,7 +16,7 @@ export type WinLoseEvents = {
  * "Clear the infection" rule for a tactical fight.
  *
  * Win:  no enemy combatants left (infected buildings and zombies) and no dead
- *       soldiers waiting to rise.
+ *       soldiers or citizens waiting to rise.
  * Lose: every PlayerBase is gone.
  *
  * Checks start only once the level has populated (a base and at least one
@@ -35,15 +36,13 @@ export class WinLoseManager {
     constructor(private readonly scene: Scene) {
         this.combatants = scene.world.query([CombatantComponent]);
         this.buildings = scene.world.query([BuildingComponent]);
-
-        scene.on("postupdate", (evt: any) => this.update(evt?.elapsed ?? evt?.delta ?? 0));
     }
 
     get isOver(): boolean {
         return this.outcome !== null;
     }
 
-    private update(elapsed: number) {
+    public check(elapsed: number) {
         if (this.isOver) return;
         this.elapsedMs += elapsed;
 
@@ -79,8 +78,9 @@ export class WinLoseManager {
         });
         if (livingEnemy) return true;
 
-        // A fallen soldier will rise as a zombie, so it still counts as infection.
-        return this.scene.actors.some(a => a instanceof DeadSoldier && !a.isKilled());
+        // Fallen soldiers and citizens will rise as zombies, so they still count as infection.
+        return this.scene.actors.some(a =>
+            (a instanceof DeadSoldier || a instanceof DeadCitizen) && !a.isKilled());
     }
 
     private finish(outcome: FightOutcome) {

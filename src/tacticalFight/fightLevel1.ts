@@ -1,5 +1,4 @@
-import { Actor, Color, Engine, ExcaliburGraphicsContext, PointerComponent, Scene, Timer, vec } from "excalibur";
-import { ICombatant } from "./combatant";
+import { Color, Engine, ExcaliburGraphicsContext, PointerComponent, Scene, Timer, vec } from "excalibur";
 import { drawDottedLine } from "../drawDottedLine";
 import { importLdtkLevel } from "../ldtkImporter";
 import { EntitySpawner } from "./entitySpawner";
@@ -12,15 +11,18 @@ import { UnemployedManager } from "./managers/unemployedManager";
 import { BuildersManager } from "./managers/buildersManager";
 import { ActiveOrdersManager } from "./managers/activeOrdersManager";
 import { WinLoseManager } from "./managers/winLoseManager";
+import { Resources } from "../resources";
+import { CameraManager } from "./managers/cameraManager";
 
-export class MyLevel extends Scene {
-    private unitsCollisionManager!: UnitsCollisionManager;
-    private readonly groupsManager: GroupsManager = new GroupsManager();
-    private entitySpawner!: EntitySpawner;
+export class FightLevel1 extends Scene {
     private readonly resourcesManager: ResourcesManager = new ResourcesManager(5)
-    private readonly unemployedManager: UnemployedManager = new UnemployedManager(this)
-    private readonly buildersManager: BuildersManager = new BuildersManager(this)
     private readonly activeOrdersManager: ActiveOrdersManager = new ActiveOrdersManager()
+    private unitsCollisionManager!: UnitsCollisionManager;
+    private entitySpawner!: EntitySpawner;
+    private buildersManager!: BuildersManager
+    private unemployedManager!: UnemployedManager
+    private groupsManager!: GroupsManager;
+    private cameraManager!: CameraManager;
     private winLoseManager!: WinLoseManager
     private buildManager!: BuildManager;
 
@@ -32,7 +34,14 @@ export class MyLevel extends Scene {
     private movingCameraLeft = false;
 
     override onInitialize(engine: Engine): void {
+        this.buildersManager = new BuildersManager(this)
+        this.unemployedManager = new UnemployedManager(this)
+        this.cameraManager = new CameraManager(this)
         this.winLoseManager = new WinLoseManager(this)
+        this.unitsCollisionManager = new UnitsCollisionManager(this, this.groupsManager);
+        this.groupsManager = new GroupsManager(this.unitsCollisionManager)
+        this.entitySpawner = new EntitySpawner(this, this.groupsManager, this.resourcesManager, this.activeOrdersManager);
+        this.buildManager = new BuildManager(this, this.entitySpawner)
 
         this.winLoseManager.events.on('won', () => this.showFightResult('won'));
         this.winLoseManager.events.on('lost', () => this.showFightResult('lost'));
@@ -43,11 +52,7 @@ export class MyLevel extends Scene {
             e.get(PointerComponent).useColliderShape = false;
         });
 
-        this.entitySpawner = new EntitySpawner(this, this.groupsManager, this.resourcesManager, this.activeOrdersManager);
-        this.unitsCollisionManager = new UnitsCollisionManager(this, this.groupsManager);
-
         this.backgroundColor = Color.fromHex("1F4073");
-        this.buildManager = new BuildManager(this, this.entitySpawner);
         this.camera.zoom = 3
         this.camera.pos = vec(400, 175);
 
@@ -55,7 +60,7 @@ export class MyLevel extends Scene {
 
         importLdtkLevel(this, {
             entitySpawner: this.entitySpawner,
-        });
+        }, Resources.FirstLevel);
 
         (window as any).debug = {
             scene: this,
@@ -68,42 +73,12 @@ export class MyLevel extends Scene {
     }
 
     override onPreUpdate(engine: Engine, elapsed: number): void {
+        this.buildersManager.takeTasks()
+        this.cameraManager.moveCamera(this.movingCameraRight, this.movingCameraLeft, elapsed)
 
-        if (this.movingCameraRight) {
-            const speed = 0.1;
-            engine.currentScene.camera.pos.x += speed * elapsed;
-        }
-
-        if (this.movingCameraLeft) {
-            const speed = 0.1;
-            engine.currentScene.camera.pos.x -= speed * elapsed;
-        }
-
-        const collisionsManager = this.unitsCollisionManager;
-        collisionsManager.checkCollisions();
-
-        const processedUnits = new Set<ICombatant>();
-
-        collisionsManager.collidingUnits.forEach((collidingWith, unit) => {
-            if (collidingWith.length === 0 || processedUnits.has(unit)) return;
-
-            collidingWith.forEach(other => {
-                if (processedUnits.has(other)) return;
-
-                if (unit.groupRef !== null && other.groupRef !== null) {
-                    collisionsManager.mergeGroups(unit.groupRef, other.groupRef);
-                } else {
-                    const group = unit.groupRef ?? this.groupsManager.createGroup(unit);
-                    this.groupsManager.addToGroup(other, group);
-                }
-
-                processedUnits.add(other);
-            });
-
-            processedUnits.add(unit);
-        });
-
+        this.unitsCollisionManager.checkCollisions();
         this.groupsManager.update();
+        this.winLoseManager.check(elapsed);
     }
 
     onPostUpdate(engine: Engine, delta: number) {

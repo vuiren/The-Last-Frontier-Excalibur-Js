@@ -9,7 +9,8 @@ export enum HorizontalDirection {
 
 export enum Faction {
     Player,
-    Enemy
+    Enemy,
+    UnclaimedPlayerUnit
 }
 
 export enum AttackType {
@@ -60,4 +61,17 @@ export type TransitionEntry = { action?: () => void; delay?: number };
 
 export function destinationReached(pos: Vector, destination: Vector, threashold: number = 1) {
     return Math.abs(destination.x - pos.x) < threashold
+}
+
+export function isHostile(faction: Faction, otherFaction: Faction): boolean {
+    switch (faction) {
+        case Faction.Enemy:
+            return otherFaction === Faction.Player || otherFaction === Faction.UnclaimedPlayerUnit;
+        case Faction.Player:
+            return otherFaction === Faction.Enemy;
+        case Faction.UnclaimedPlayerUnit:
+            return otherFaction === Faction.Enemy;
+        default:
+            return true
+    }
 }

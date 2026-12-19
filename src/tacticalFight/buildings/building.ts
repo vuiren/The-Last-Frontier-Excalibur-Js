@@ -19,6 +19,7 @@ export class Building extends Actor implements ICombatant {
     groupRef: Group | null = null;
     attackPriority: number = 1;
 
+    private maxHealth: number
     private healthBar: ProgressBar;
 
     constructor(config: ActorArgs, 
@@ -32,7 +33,7 @@ export class Building extends Actor implements ICombatant {
         super(config);
         this.faction = faction;
         this.health = health;
-
+        this.maxHealth = health
         this.healthBar = new ProgressBar(
             healthBarOffset,
             16, 4, health, health, Color.DarkGray
@@ -56,7 +57,7 @@ export class Building extends Actor implements ICombatant {
     takeDamage(damage: number, hitDirection: HorizontalDirection): void {
         if (this.isDead) return;
         this.health -= damage;
-        this.healthBar.setValue(this.health);
+        this.healthBar.setValue(this.health, this.maxHealth, 1000);
         if (this.health <= 0) {
             this.onDeath();
         }

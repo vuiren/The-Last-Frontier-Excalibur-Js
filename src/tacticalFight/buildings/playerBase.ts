@@ -18,7 +18,7 @@ export class PlayerBase extends Building {
 
         const buyButton = new BuyButton(-20, -60, 40, 12, {
             label: "50g", icon: Resources.BuyButtonBackground, onBuy: () => {
-                this.entitySpawner.spawnUnemployedUnit(startX)
+                this.entitySpawner.spawnSoldierUnit(startX)
             }
         }, resourcesManager)
         this.addChild(buyButton)

@@ -1,7 +1,6 @@
 import { Actor, Color, Engine, Query, vec } from "excalibur";
 import { AnimComponent } from "../components/animComponent";
 import { Resources } from "../../resources";
-import { IGroupable } from "../combatant";
 import { Faction, FrontGroundYLevel } from "../../constants";
 import { ProgressBar } from "../../progressBar";
 import { GroupableComponent } from "../components/components";
@@ -59,14 +58,14 @@ export class CaptureZone extends Actor {
         }
 
         this.captureProgress = Math.max(0, Math.min(100, this.captureProgress));
-        this.progressBar.setValue(this.captureProgress);
+        this.progressBar.setValue(this.captureProgress, 100, 1000);
 
         if (this.captureProgress >= 100) {
             this.playAnimation("Captured");
-            this.progressBar.hide();
+            this.progressBar.hide(1000);
             this.scale = vec(4, 4);
         } else {
-            this.progressBar.show();
+            this.progressBar.show(1000, 1000);
             this.playAnimation("NotCaptured");
             const scale = 2 + 2 * (this.captureProgress / 100);
             this.scale = vec(scale, scale);

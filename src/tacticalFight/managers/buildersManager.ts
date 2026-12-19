@@ -14,11 +14,9 @@ export class BuildersManager {
         });
         this.buildTasks = scene.world.query({ components: { all: [BuildTaskComponent] } });
         this.demolishOrders = scene.world.query({ components: { all: [DemolishOrderComponent] } });
-
-        scene.on('preupdate', () => this.takeTasks());
     }
 
-    takeTasks() {
+    public takeTasks() {
         if (this.builders.entities.length === 0) return;
 
         const demolish = this.demolishOrders.entities

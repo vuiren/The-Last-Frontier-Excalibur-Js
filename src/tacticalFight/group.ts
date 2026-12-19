@@ -12,7 +12,7 @@ function getFormationOffset(index: number): number {
 export class Group {
     leader: IGroupable;
     followers: IGroupable[] = [];
-    maxFollowersCount = 5
+    maxFollowersCount = 4
     private pendingSpread = false;
 
     constructor(leader: IGroupable) {

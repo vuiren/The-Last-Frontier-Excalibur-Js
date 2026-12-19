@@ -1,5 +1,5 @@
 import { Actor, CollisionType, Color, Engine, Query, vec, Vector } from "excalibur";
-import { HorizontalDirection, Faction, zLabels } from "../../constants";
+import { HorizontalDirection, Faction, zLabels, isHostile } from "../../constants";
 import { CombatantComponent } from "../components/components";
 
 export class Bullet extends Actor {
@@ -41,7 +41,7 @@ export class Bullet extends Actor {
                 const combatant = x.get(CombatantComponent)
                 if(combatant === undefined) return false;
                 
-                return combatant.combatant.faction !== this.faction &&
+                return isHostile(this.faction, combatant.combatant.faction) &&
                     Math.abs(combatant.combatant.globalPos.x - this.globalPos.x) <= this.hitDistance;
             }
         );

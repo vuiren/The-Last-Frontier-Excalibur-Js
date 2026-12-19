@@ -1,9 +1,14 @@
-import { IGroupable } from "../combatant";
+import { ICombatant, IGroupable } from "../combatant";
 import { Group } from "../group";
+import { UnitsCollisionManager } from "./unitsCollisionManager";
 
 export class GroupsManager {
     groups: Group[] = [];
     private diedHandlers = new Map<IGroupable, () => void>();
+
+    constructor(private readonly collisionsManager: UnitsCollisionManager){
+
+    }
 
     createGroup(leader: IGroupable): Group {
         this.removeFromAnyGroup(leader);
@@ -43,6 +48,27 @@ export class GroupsManager {
     }
 
     update(): void {
+        const processedUnits = new Set<ICombatant>();
+
+        this.collisionsManager.collidingUnits.forEach((collidingWith, unit) => {
+            if (collidingWith.length === 0 || processedUnits.has(unit)) return;
+
+            collidingWith.forEach(other => {
+                if (processedUnits.has(other)) return;
+
+                if (unit.groupRef !== null && other.groupRef !== null) {
+                    this.collisionsManager.mergeGroups(unit.groupRef, other.groupRef);
+                } else {
+                    const group = unit.groupRef ?? this.createGroup(unit);
+                    this.addToGroup(other, group);
+                }
+
+                processedUnits.add(other);
+            });
+
+            processedUnits.add(unit);
+        });
+
         for (const group of this.groups) {
             group.update();
         }

@@ -37,6 +37,7 @@ export const Resources = {
   Builder: new AsepriteResource('./units/Builder.json'),
   Woodcutter: new AsepriteResource('./units/Woodcutter.json'),
 
+  BaseLevel: new LdtkResource('./Ldtk/BaseLevel.ldtk'),
   FirstLevel: new LdtkResource('./Ldtk/FirstLevel.ldtk'),
 
 } as const;

@@ -4,7 +4,7 @@ import {
 } from "excalibur";
 import { Resources } from "../resources";
 import { AnimComponent } from "./components/animComponent";
-import { PlayerUnit } from "./units/playerUnit";
+import { PlayerUnit } from "./units/playerUnits/playerUnit";
 import { Unit } from "./units/unit";
 import { FrontGroundYLevel, zLabels } from "../constants";
 

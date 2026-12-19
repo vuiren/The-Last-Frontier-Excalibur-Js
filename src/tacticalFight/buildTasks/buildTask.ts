@@ -33,7 +33,7 @@ export class BuildTask extends Actor {
 
     build(buildProgressIncreaseRate: number) {
         this.buildProgress += buildProgressIncreaseRate;
-        this.progressBar.setValue(this.buildProgress);
+        this.progressBar.setValue(this.buildProgress, 100, 1000);
 
         if (this.buildProgress >= 100) {
             this.buildProgress = 100;
