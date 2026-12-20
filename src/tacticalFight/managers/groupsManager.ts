@@ -6,7 +6,7 @@ export class GroupsManager {
     groups: Group[] = [];
     private diedHandlers = new Map<IGroupable, () => void>();
 
-    constructor(private readonly collisionsManager: UnitsCollisionManager){
+    constructor(private readonly collisionsManager: UnitsCollisionManager) {
 
     }
 
@@ -57,7 +57,7 @@ export class GroupsManager {
                 if (processedUnits.has(other)) return;
 
                 if (unit.groupRef !== null && other.groupRef !== null) {
-                    this.collisionsManager.mergeGroups(unit.groupRef, other.groupRef);
+                    this.mergeGroups(unit.groupRef, other.groupRef);
                 } else {
                     const group = unit.groupRef ?? this.createGroup(unit);
                     this.addToGroup(other, group);
@@ -89,5 +89,16 @@ export class GroupsManager {
 
         unit.off("died", handler);
         this.diedHandlers.delete(unit);
+    }
+
+    private mergeGroups(groupA: Group, groupB: Group): void {
+        const [target, source] = groupA.members.length >= groupB.members.length
+            ? [groupA, groupB]
+            : [groupB, groupA];
+
+        for (const member of [...source.members]) {
+            this.removeFromAnyGroup(member);
+            this.addToGroup(member, target);
+        }
     }
 }

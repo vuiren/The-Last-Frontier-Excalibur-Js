@@ -38,7 +38,7 @@ export class HubLevel extends Scene {
         this.unemployedManager = new UnemployedManager(this)
         this.cameraManager = new CameraManager(this)
         this.winLoseManager = new WinLoseManager(this)
-        this.unitsCollisionManager = new UnitsCollisionManager(this, this.groupsManager);
+        this.unitsCollisionManager = new UnitsCollisionManager(this);
         this.groupsManager = new GroupsManager(this.unitsCollisionManager)
         this.entitySpawner = new EntitySpawner(this, this.groupsManager, this.resourcesManager, this.activeOrdersManager);
         this.buildManager = new BuildManager(this, this.entitySpawner)
