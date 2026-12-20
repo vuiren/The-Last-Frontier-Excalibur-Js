@@ -80,7 +80,7 @@ export class WinLoseManager {
 
         // Fallen soldiers and citizens will rise as zombies, so they still count as infection.
         return this.scene.actors.some(a =>
-            (a instanceof DeadSoldier || a instanceof DeadCitizen) && !a.isKilled());
+            (a instanceof DeadSoldier || a instanceof DeadCitizen) && !a.isKilled);
     }
 
     private finish(outcome: FightOutcome) {

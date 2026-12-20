@@ -84,7 +84,7 @@ export class SoldierUnit extends PlayerUnit {
             case "idle":
                 if (gotEnemy) return "attacking";
 
-                if (this.barricade.isKilled() || !this.barricade.graphics.isVisible) {
+                if (this.barricade.isKilled || !this.barricade.graphics.isVisible) {
                     return "buildingBarricade"
                 }
         }
@@ -107,13 +107,13 @@ export class SoldierUnit extends PlayerUnit {
                 }
                 break;
             case "buildingBarricade":
-                if (this.barricade.isKilled()) {
+                if (this.barricade.isKilled) {
                     this.barricade = this.entitySpawner.spawnSoldierBarricade(-100)
                     this.barricade.hide()
                 }
             case "moving":
             case "chasing":
-                if (!this.barricade.isKilled())
+                if (!this.barricade.isKilled)
                     this.barricade.hide()
                 this.barricadeBuildProgress = 0
         }
@@ -152,7 +152,7 @@ export class SoldierUnit extends PlayerUnit {
 
     protected override cleanUpOnDeath() {
         super.cleanUpOnDeath()
-        if (!this.barricade.isKilled())
+        if (!this.barricade.isKilled)
             this.barricade.kill();
         this.barricadeBuildProgressBar.kill()
     }

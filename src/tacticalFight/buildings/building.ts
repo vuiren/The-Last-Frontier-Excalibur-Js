@@ -1,4 +1,4 @@
-import { Actor, ActorArgs, Color, Engine, vec, Vector } from "excalibur";
+import { Actor, ActorOptions, Color, Engine, vec, Vector } from "excalibur";
 import { HorizontalDirection, Faction } from "../../constants";
 import { ProgressBar } from "../../progressBar";
 import { Group } from "../group";
@@ -22,7 +22,7 @@ export class Building extends Actor implements ICombatant {
     private maxHealth: number
     private healthBar: ProgressBar;
 
-    constructor(config: ActorArgs, 
+    constructor(config: ActorOptions, 
         private readonly activeOrders: ActiveOrdersManager, 
         asepriteResouce: AsepriteResource, 
         faction: Faction, 

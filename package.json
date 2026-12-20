@@ -23,14 +23,17 @@
   "bugs": {},
   "homepage": "",
   "dependencies": {
-    "@excaliburjs/plugin-aseprite": "^0.32.1",
-    "@excaliburjs/plugin-ldtk": "^0.32.0",
-    "excalibur": "0.32.0"
+    "@excaliburjs/plugin-aseprite": "^1.0.0",
+    "@excaliburjs/plugin-ldtk": "^1.0.0",
+    "excalibur": "^1.0.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.1",
     "@types/node": "^22.10.2",
     "typescript": "5.9.3",
     "vite": "^6.4.3"
+  },
+  "allowScripts": {
+    "esbuild": true
   }
 }

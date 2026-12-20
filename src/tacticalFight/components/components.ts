@@ -125,7 +125,7 @@ export class TreeComponent extends Component {
     get isDepleted() { return this.remainingWood <= 0; }
 
     /** True if some worker is currently assigned to this tree (and is still alive). */
-    get isClaimed() { return this.claimedBy !== undefined && !this.claimedBy.isKilled(); }
+    get isClaimed() { return this.claimedBy !== undefined && !this.claimedBy.isKilled; }
 
     /** Reserves the tree for a worker. Returns false if somebody else already holds it. */
     claim(by: Entity): boolean {
@@ -191,7 +191,7 @@ export class WorkplaceComponent extends Component {
 
     hire(unit: UnemployedUnit): boolean {
         const slot = this.slots.indexOf(undefined);
-        if (slot === -1 || unit.isKilled()) return false;
+        if (slot === -1 || unit.isKilled) return false;
 
         unit.removeComponent(VacantComponent);
 
@@ -220,7 +220,7 @@ export class WorkplaceComponent extends Component {
     /** Spreads workers evenly around the workplace's center */
     private standingPosition(slot: number) {
         const offset = (slot - (this.capacity - 1) / 2) * this.spacing;
-        if (this.owner !== undefined) {
+        if (this.owner != null) {
             return this.owner.get(TransformComponent).pos.add(vec(offset, 0));
         }
         return vec(0, 0)
@@ -251,7 +251,7 @@ export class UnemployedPlaceComponent extends Component {
 
     hire(unit: UnemployedUnit): boolean {
         const slot = this.slots.indexOf(undefined);
-        if (slot === -1 || unit.isKilled()) return false;
+        if (slot === -1 || unit.isKilled) return false;
 
         const standingPosition = this.standingPosition(slot).add(vec(0, this.yOffset))
         unit.setDestination(standingPosition)
@@ -276,7 +276,7 @@ export class UnemployedPlaceComponent extends Component {
     /** Spreads workers evenly around the workplace's center */
     private standingPosition(slot: number) {
         const offset = (slot - (this.capacity - 1) / 2) * this.spacing;
-        if (this.owner !== undefined) {
+        if (this.owner != null) {
             return this.owner.get(TransformComponent).pos.add(vec(offset, 0));
         }
         return vec(0, 0)
@@ -293,10 +293,10 @@ export class DemolishOrderComponent extends Component {
         public readonly woodRefund = 0,   // wood salvaged on completion
     ) { super(); }
 
-    get isClaimed() { return this.claimedBy !== undefined && !this.claimedBy.isKilled(); }
+    get isClaimed() { return this.claimedBy !== undefined && !this.claimedBy.isKilled; }
     get isDone() { return this.progress >= this.duration; }
 
-    isClaimedBy(by: Entity) { return this.claimedBy === by && !by.isKilled(); }
+    isClaimedBy(by: Entity) { return this.claimedBy === by && !by.isKilled; }
 
     claim(by: Entity): boolean {
         if (this.isClaimed && this.claimedBy !== by) return false;

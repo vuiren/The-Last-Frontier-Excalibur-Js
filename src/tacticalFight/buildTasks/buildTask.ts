@@ -1,4 +1,4 @@
-import { Color, ActorArgs, Engine, Actor, Vector } from "excalibur";
+import { Color, ActorOptions, Engine, Actor, Vector } from "excalibur";
 import { ProgressBar } from "../../progressBar";
 import { EntitySpawner } from "../entitySpawner";
 import { AsepriteResource } from "@excaliburjs/plugin-aseprite";
@@ -11,7 +11,7 @@ export class BuildTask extends Actor {
 
     deliveredWoodAmount: number = 0;
 
-    constructor(config: ActorArgs, requiredWoodAmount: number, graphics: AsepriteResource, protected entitySpawner: EntitySpawner, progressBarOffset: Vector) {
+    constructor(config: ActorOptions, requiredWoodAmount: number, graphics: AsepriteResource, protected entitySpawner: EntitySpawner, progressBarOffset: Vector) {
         config.opacity = 0.5
         super(config)
 

@@ -1,4 +1,4 @@
-import { Actor, ActorArgs, Engine, Vector } from "excalibur";
+import { Actor, ActorOptions, Engine, Vector } from "excalibur";
 import { Faction, HorizontalDirection } from "../../../constants";
 import { ICombatant } from "../../combatant";
 import { AsepriteResource } from "@excaliburjs/plugin-aseprite";
@@ -16,7 +16,7 @@ export class CityUnit extends Actor implements ICombatant {
     /** Set by EntitySpawner: called once when this unit is killed in combat (not when it is hired/replaced). */
     onDied: ((posX: number) => void) | null = null;
 
-    constructor(config: ActorArgs, graphics: AsepriteResource, health: number, faction: Faction, attackPriority: number) {
+    constructor(config: ActorOptions, graphics: AsepriteResource, health: number, faction: Faction, attackPriority: number) {
         super(config)
         this.health = health;
         this.faction = faction

@@ -1,7 +1,7 @@
-import { ActorArgs, Color, Font, FontUnit, Label, TextAlign } from "excalibur";
+import { ActorOptions, Color, Font, FontUnit, Label, TextAlign } from "excalibur";
 
 export class InGameLabel extends Label {
-    constructor(cfg: ActorArgs, size: number = 12) {
+    constructor(cfg: ActorOptions, size: number = 12) {
         super({
             ...cfg,
             font: new Font({

@@ -128,7 +128,7 @@ export class Woodcutter extends CityUnit {
                     this.setState('toWorkplace');
                     break;
                 }
-                if (!this.storage || this.storage.owner?.isKilled()) {
+                if (!this.storage || this.storage.owner?.isKilled) {
                     this.findStorage();
                     if (!this.storage) { // no storage exists: keep the wood and go home
                         this.setState('toWorkplace');
@@ -170,7 +170,7 @@ export class Woodcutter extends CityUnit {
 
         for (const tree of this.trees.entities) {
             const comp = tree.get(TreeComponent);
-            if (tree.isKilled() || comp.isClaimed || comp.isDepleted) continue;
+            if (tree.isKilled || comp.isClaimed || comp.isDepleted) continue;
 
             const x = tree.get(TransformComponent)!.globalPos.x;
             if (Math.abs(x - this.workplacePosition.x) > this.workRadius) continue;
@@ -190,7 +190,7 @@ export class Woodcutter extends CityUnit {
     }
 
     private isTreeValid(): boolean {
-        return this.targetTree !== undefined && !this.targetTree.isKilled();
+        return this.targetTree !== undefined && !this.targetTree.isKilled;
     }
 
     private treePos(): Vector | undefined {

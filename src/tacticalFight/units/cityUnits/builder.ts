@@ -129,7 +129,7 @@ export class Builder extends CityUnit {
 
                 return 'toTask'
             case 'toStorage':
-                if (this.storage === undefined || this.storage.owner?.isKilled()) return 'toWorkplace'
+                if (this.storage === undefined || this.storage.owner?.isKilled) return 'toWorkplace'
 
                 if (this.destinationReached(this.storage.owner!.get(TransformComponent).globalPos)) {
                     if (this.hasBuildTask)
@@ -148,7 +148,7 @@ export class Builder extends CityUnit {
                 if (this.destinationReached(this.workplacePosition)) return 'idle'
                 return 'toWorkplace'
             case 'building':
-                if (this.assignedBuildTask?.task.isKilled()) return 'toWorkplace'
+                if (this.assignedBuildTask?.task.isKilled) return 'toWorkplace'
                 if (this.assignedBuildTask?.task.get(BuildTaskComponent).hasAllWood)
                     return 'building'
                 else return 'toStorage'
@@ -249,7 +249,7 @@ export class Builder extends CityUnit {
 
     onPreKill() {
         const assigned = this.get(AssignedBuildTaskComponent);
-        if (assigned && !assigned.task.isKilled()) assigned.task.addComponent(new VacantComponent());
+        if (assigned && !assigned.task.isKilled) assigned.task.addComponent(new VacantComponent());
 
         const demolition = this.get(AssignedDemolishTaskComponent);
         demolition?.building.get(DemolishOrderComponent)?.release(this);
@@ -339,7 +339,7 @@ export class Builder extends CityUnit {
     get assignedBuildTask() { return this.get(AssignedBuildTaskComponent) }
 
     get hasBuildTask() {
-        return !(this.assignedBuildTask === undefined || this.assignedBuildTask?.task.isKilled())
+        return !(this.assignedBuildTask === undefined || this.assignedBuildTask?.task.isKilled)
     }
 
     get assignedDemolitionTask() {
@@ -349,7 +349,7 @@ export class Builder extends CityUnit {
     /** Still valid only while the building lives, still has an order, and that order is ours. */
     get hasDemolitionTask() {
         const assigned = this.assignedDemolitionTask
-        if (!assigned || assigned.building.isKilled()) return false
+        if (!assigned || assigned.building.isKilled) return false
         return assigned.building.get(DemolishOrderComponent)?.isClaimedBy(this) ?? false
     }
 }
