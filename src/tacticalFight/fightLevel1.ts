@@ -1,4 +1,4 @@
-import { Color, Engine, ExcaliburGraphicsContext, PointerComponent, Scene, Timer, vec } from "excalibur";
+import { Color, Engine, ExcaliburGraphicsContext, PointerComponent, Scene, SceneActivationContext, Timer, vec } from "excalibur";
 import { drawDottedLine } from "../drawDottedLine";
 import { importLdtkLevel } from "../ldtkImporter";
 import { EntitySpawner } from "./entitySpawner";
@@ -6,34 +6,54 @@ import { BuildManager, BuildSpawns } from "./managers/buildManager";
 import { GroupsManager } from "./managers/groupsManager";
 import { ResourcesManager } from "./managers/resourcesManager";
 import { UnitsCollisionManager } from "./managers/unitsCollisionManager";
-import { BuildingComponent, BuildTaskComponent, CombatantComponent, GroupableComponent } from "./components/components";
+import { UnitSpawnPointComponent } from "./components/components";
 import { UnemployedManager } from "./managers/unemployedManager";
 import { BuildersManager } from "./managers/buildersManager";
 import { ActiveOrdersManager } from "./managers/activeOrdersManager";
 import { WinLoseManager } from "./managers/winLoseManager";
 import { Resources } from "../resources";
 import { CameraManager } from "./managers/cameraManager";
+import { FightOutcome, FightSceneData, UnitType } from "../constants";
+import { Unit } from "./units/unit";
 
 export class FightLevel1 extends Scene {
-    private readonly resourcesManager: ResourcesManager = new ResourcesManager(5)
-    private readonly activeOrdersManager: ActiveOrdersManager = new ActiveOrdersManager()
-    private unitsCollisionManager!: UnitsCollisionManager;
-    private entitySpawner!: EntitySpawner;
-    private buildersManager!: BuildersManager
-    private unemployedManager!: UnemployedManager
-    private groupsManager!: GroupsManager;
-    private cameraManager!: CameraManager;
-    private winLoseManager!: WinLoseManager
-    private buildManager!: BuildManager;
+    protected resourcesManager!: ResourcesManager
+    protected activeOrdersManager!: ActiveOrdersManager
+    protected unitsCollisionManager!: UnitsCollisionManager;
+    protected entitySpawner!: EntitySpawner;
+    protected buildersManager!: BuildersManager
+    protected unemployedManager!: UnemployedManager
+    protected groupsManager!: GroupsManager;
+    protected cameraManager!: CameraManager;
+    protected winLoseManager!: WinLoseManager
+    protected buildManager!: BuildManager;
 
-    private dashOffset = 0;
-    private dashLen = 6;
-    private gapLen = 4;
+    protected dashOffset = 0;
+    protected dashLen = 6;
+    protected gapLen = 4;
 
-    private movingCameraRight = false;
-    private movingCameraLeft = false;
+    protected movingCameraRight = false;
+    protected movingCameraLeft = false;
+
+    protected unitTypesToSpawn: UnitType[] = []
+    protected fightNodeId!: string;
+    protected unitsFromStrategyMap: Unit[] = []
 
     override onInitialize(engine: Engine): void {
+        this.wireUi();
+    }
+
+    override onActivate(context: SceneActivationContext<FightSceneData, undefined>): void {
+        const tacticalMapUi = document.getElementById("tactical-map-ui") as HTMLElement
+        tacticalMapUi.hidden = false
+
+        const strategicMapUi = document.getElementById("strategic-map-ui") as HTMLElement
+        strategicMapUi.hidden = true
+
+        this.engine.timescale = 1;
+
+        this.resourcesManager = new ResourcesManager(5)
+        this.activeOrdersManager = new ActiveOrdersManager()
         this.buildersManager = new BuildersManager(this)
         this.unemployedManager = new UnemployedManager(this)
         this.cameraManager = new CameraManager(this)
@@ -56,20 +76,46 @@ export class FightLevel1 extends Scene {
         this.camera.zoom = 3
         this.camera.pos = vec(400, 175);
 
-        this.wireUi()
+        this.loadLevel()
 
-        importLdtkLevel(this, {
-            entitySpawner: this.entitySpawner,
-        }, Resources.FirstLevel);
+        this.wireBuildUi()
 
-        (window as any).debug = {
-            scene: this,
-            groups: this.groupsManager,
-            combatants: this.world.query([CombatantComponent]),
-            groupables: this.world.query([GroupableComponent]),
-            buildings: this.world.query([BuildingComponent]),
-            buildTasks: this.world.query([BuildTaskComponent]),
-        };
+        if (context.data === undefined) return
+        const { friendlyUnitTypes, enemyUnitTypes, nodeId } = context.data;
+        this.unitTypesToSpawn = friendlyUnitTypes
+        this.fightNodeId = nodeId
+
+        const unitsToSpawnQueue: UnitType[] = [];
+        this.unitTypesToSpawn.forEach(x => {
+            unitsToSpawnQueue.push(x)
+        })
+        const spawnPoints = this.world.query([UnitSpawnPointComponent]);
+        spawnPoints.entities.forEach(element => {
+            if (unitsToSpawnQueue.length === 0) return
+            const unitToSpawn = unitsToSpawnQueue.shift()
+            switch (unitToSpawn) {
+                case UnitType.Soldier:
+                    this.unitsFromStrategyMap.push(this.entitySpawner.spawnSoldierUnit(element.get(UnitSpawnPointComponent).posX))
+                    break;
+                case UnitType.Zombie:
+                    //this.entitySpawner.spawnEnemyUnit(element.get(UnitSpawnPointComponent).posX)
+                    break
+            }
+
+        });
+    }
+
+    override onDeactivate(context: SceneActivationContext) {
+        const root = document.getElementById('fight-result') as HTMLElement;
+        root.hidden = true;
+
+        const tacticalMapUi = document.getElementById("tactical-map-ui") as HTMLElement
+        tacticalMapUi.hidden = true
+
+        const strategicMapUi = document.getElementById("strategic-map-ui") as HTMLElement
+        strategicMapUi.hidden = false
+
+        this.clear();
     }
 
     override onPreUpdate(engine: Engine, elapsed: number): void {
@@ -105,19 +151,6 @@ export class FightLevel1 extends Scene {
         btnLeft.addEventListener('pointerenter', () => { this.movingCameraLeft = true; });
         btnLeft.addEventListener('pointerleave', () => { this.movingCameraLeft = false; });
 
-        const btnCancel = document.getElementById('cancel-building') as HTMLButtonElement;
-        btnCancel.addEventListener('click', () => {
-            if (btnCancel.disabled) return;
-            this.buildManager.stopPlacingBuilding();
-            btnCancel.disabled = true
-        });
-
-        const tacticalMapUi = document.getElementById("tactical-map-ui") as HTMLElement
-        tacticalMapUi.hidden = false
-
-        const strategicMapUi = document.getElementById("strategic-map-ui") as HTMLElement
-        strategicMapUi.hidden = true
-
         const zoomInButton = document.getElementById('zoom-in') as HTMLButtonElement
         zoomInButton.addEventListener('click', () => {
             this.camera.zoom = 3
@@ -129,7 +162,9 @@ export class FightLevel1 extends Scene {
             this.camera.zoom = 2
             this.camera.pos = vec(this.camera.pos.x, 200)
         })
+    }
 
+    private wireBuildUi() {
         const cutOrderButton = document.getElementById('cut-order-btn') as HTMLButtonElement
         cutOrderButton.addEventListener('click', () => {
             this.activeOrdersManager.toggleCutOrder()
@@ -139,7 +174,16 @@ export class FightLevel1 extends Scene {
         demolishOrderButton.addEventListener('click', () => {
             this.activeOrdersManager.toggleDemolishOrder()
         })
+
+        const btnCancel = document.getElementById('cancel-building') as HTMLButtonElement;
+        btnCancel.addEventListener('click', () => {
+            if (btnCancel.disabled) return;
+            this.buildManager.stopPlacingBuilding();
+            btnCancel.disabled = true
+        });
+
         const COOLDOWN_MS = 500;
+
         this.setupBuildButton('place-barricade', 'barricadeSpawn', COOLDOWN_MS);
         this.setupBuildButton('place-farm', 'farmSpawn', COOLDOWN_MS);
         this.setupBuildButton('place-builder-outpost', 'builderOutpostSpawn', COOLDOWN_MS);
@@ -189,19 +233,29 @@ export class FightLevel1 extends Scene {
         });
     }
 
-    private showFightResult(outcome: 'won' | 'lost') {
-        const root = document.getElementById('fight-result') as HTMLElement;
+    private showFightResult(outcome: FightOutcome) {
         const title = document.getElementById('fight-result-title') as HTMLElement;
         const text = document.getElementById('fight-result-text') as HTMLElement;
-        const restart = document.getElementById('fight-result-restart') as HTMLButtonElement;
-
-        root.dataset.outcome = outcome;
+        const returnButton = document.getElementById('fight-result-return-to-map') as HTMLButtonElement;
         title.textContent = outcome === 'won' ? 'You win' : 'You lose';
         text.textContent = outcome === 'won' ? 'The infection is cleared.' : 'Your base has fallen.';
+
+        const root = document.getElementById('fight-result') as HTMLElement;
+        root.dataset.outcome = outcome;
         root.hidden = false;
 
-        this.engine.timescale = 0.5;
-        restart.onclick = () => window.location.reload();
+        const survivedPlayerUnitTypes = this.unitsFromStrategyMap.filter(x => !x.isKilled).map(x => x.unitType)
+        //this.engine.timescale = 0.5;
+
+        returnButton.onclick = () => {
+            this.engine.goToScene("strategicMap", { sceneActivationData: { outcome, survivedPlayerUnitTypes: survivedPlayerUnitTypes, nodeId: this.fightNodeId } })
+        };
+    }
+
+    protected loadLevel() {
+        importLdtkLevel(this, {
+            entitySpawner: this.entitySpawner,
+        }, Resources.FirstLevel);
     }
 }
 

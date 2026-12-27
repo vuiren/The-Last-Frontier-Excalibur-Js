@@ -42,6 +42,10 @@ export function registerLevelFactories(
             return entitySpawner.spawnEnemyUnit(worldPos.x, 'enemyZombie');;
         },
 
+        UnitSpawnPoint: ({ worldPos }: FactoryProps) => {
+            return entitySpawner.spawnUnitSpawnPoint(worldPos.x);
+        },
+
         // --- Player base (Buildings layer) ---
         Casarm: ({ worldPos }: FactoryProps) => {
             return entitySpawner.spawnPlayerBase(

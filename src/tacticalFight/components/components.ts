@@ -283,7 +283,7 @@ export class UnemployedPlaceComponent extends Component {
     }
 }
 
-export class CutOrderComponent extends Component {}
+export class CutOrderComponent extends Component { }
 export class DemolishOrderComponent extends Component {
     progress = 0;
     private claimedBy?: Entity;
@@ -311,4 +311,8 @@ export class DemolishOrderComponent extends Component {
 
 export class AssignedDemolishTaskComponent extends Component {
     constructor(public readonly building: Building) { super(); }
+}
+
+export class UnitSpawnPointComponent extends Component {
+    constructor(public readonly posX: number) { super() }
 }

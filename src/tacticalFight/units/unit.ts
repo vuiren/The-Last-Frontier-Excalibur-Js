@@ -4,7 +4,7 @@ import { ICombatant, IGroupable } from "../combatant";
 import { Group } from "../group";
 import { ProgressBar } from "../../progressBar";
 import { queryNearby } from "../proximityQuery";
-import { HorizontalDirection, Faction, FrontGroundYLevel, AttackType, zLabels, isHostile } from "../../constants";
+import { HorizontalDirection, Faction, FrontGroundYLevel, AttackType, zLabels, isHostile, UnitType } from "../../constants";
 import { UnitConfig } from "./unitConfigs";
 import { CombatantComponent, GroupableComponent } from "../components/components";
 import { AnimComponent } from "../components/animComponent";
@@ -38,6 +38,8 @@ export class Unit extends Actor implements ICombatant, IGroupable {
     lastDamageDirection: HorizontalDirection | null = null;
     private healthBar: ProgressBar;
 
+    public unitType: UnitType;
+
     constructor(startX: number, protected config: UnitConfig, protected readonly allCombatants: Query<typeof CombatantComponent>) {
         const startPosition = vec(startX, FrontGroundYLevel);
         super({ name: 'Unit', pos: startPosition, width: 16, height: 16, anchor: vec(0.5, 1), z: zLabels.Units });
@@ -45,6 +47,7 @@ export class Unit extends Actor implements ICombatant, IGroupable {
         this.maxHealth = config.health
         this.faction = config.faction;
         this.orderedDestination = this.globalPos
+        this.unitType = config.unitType;
 
         this.healthBar = new ProgressBar(vec(-4, -20), 8, 2, config.health, config.health);
         this.addChild(this.healthBar)

@@ -39,6 +39,7 @@ export const Resources = {
 
   BaseLevel: new LdtkResource('./Ldtk/BaseLevel.ldtk'),
   FirstLevel: new LdtkResource('./Ldtk/FirstLevel.ldtk'),
+  FlatFightLevel: new LdtkResource('./Ldtk/FlatFightLevel.ldtk'),
 
 } as const;
 

@@ -18,7 +18,7 @@ export enum AttackType {
     Ranged
 }
 
-export enum Ownership {
+export enum MapNodeOwnership {
     Player = "PLAYER",
     Enemy = "ENEMY",
     Neutral = "NEUTRAL",
@@ -28,20 +28,29 @@ export enum Ownership {
 export enum Turn {
     Player = "PLAYER",
     Enemy = "ENEMY",
-    Fight = "FIGHT"
+    Fight = "FIGHT",
+    GameOver = "GAME OVER"
 }
 
-export const OWNER_LABEL: Record<Ownership, string> = {
-    [Ownership.Player]: "Player",
-    [Ownership.Enemy]: "Enemy",
-    [Ownership.Neutral]: "Neutral",
-    [Ownership.Contested]: "Contested",
+export enum UnitType {
+    Soldier,
+    Scout,
+    UnclaimedSoldier,
+    Zombie,
+}
+
+export const OWNER_LABEL: Record<MapNodeOwnership, string> = {
+    [MapNodeOwnership.Player]: "Player",
+    [MapNodeOwnership.Enemy]: "Enemy",
+    [MapNodeOwnership.Neutral]: "Neutral",
+    [MapNodeOwnership.Contested]: "Contested",
 };
 
 export const TURN_LABEL: Record<Turn, string> = {
     [Turn.Player]: "Player",
     [Turn.Enemy]: "Enemy",
     [Turn.Fight]: "Fight",
+    [Turn.GameOver]: "Game Over"
 };
 
 export const zLabels: Record<string, number> = {
@@ -59,6 +68,8 @@ export const zLabels: Record<string, number> = {
 
 export type TransitionEntry = { action?: () => void; delay?: number };
 
+export type FightOutcome = 'won' | 'lost' | 'draw'
+
 export function destinationReached(pos: Vector, destination: Vector, threashold: number = 1) {
     return Math.abs(destination.x - pos.x) < threashold
 }
@@ -74,4 +85,16 @@ export function isHostile(faction: Faction, otherFaction: Faction): boolean {
         default:
             return true
     }
+}
+
+export interface FightSceneData {
+    nodeId: string;
+    friendlyUnitTypes: UnitType[];
+    enemyUnitTypes: UnitType[];
+}
+
+export interface FightResultSceneData {
+    nodeId: string;
+    outcome: FightOutcome;
+    survivedPlayerUnitTypes: UnitType[];
 }

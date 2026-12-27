@@ -2,6 +2,8 @@ import { Color, DisplayMode, Engine, FadeInOut } from "excalibur";
 import { loader } from "./resources";
 import { FightLevel1 } from "./tacticalFight/fightLevel1";
 import { HubLevel } from "./tacticalFight/hubLevel";
+import { StrategicMap } from "./strategicMap/strategicMap";
+import { FlatFightLevel } from "./tacticalFight/flatFightLevel";
 
 // Goal is to keep main.ts small and just enough to configure the engine
 
@@ -15,13 +17,15 @@ const game = new Engine({
   scenes: {
     start: HubLevel,
     fight: FightLevel1,
+    strategicMap: StrategicMap,
+    flatFightLevel: FlatFightLevel,
   },
   physics: {
     enabled: false,
   }
 });
 
-await game.start('fight', { // name of the start scene 'start'
+await game.start('strategicMap', { // name of the start scene 'start'
   loader, // Optional loader (but needed for loading images/sounds)
   inTransition: new FadeInOut({ // Optional in transitrion
     duration: 1000,

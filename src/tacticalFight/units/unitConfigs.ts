@@ -1,5 +1,5 @@
 import { AsepriteResource } from "@excaliburjs/plugin-aseprite";
-import { Faction, AttackType } from "../../constants";
+import { Faction, AttackType, UnitType } from "../../constants";
 import { Resources } from "../../resources";
 
 export interface UnitConfig {
@@ -16,6 +16,7 @@ export interface UnitConfig {
     graphicSource: AsepriteResource;
     stunTime: number;
     damageMultiplierWhenShotFromBehind: number;
+    unitType: UnitType;
 
     cost: { food: number }
 }
@@ -34,6 +35,7 @@ export const UnitConfigs = {
         stunTime: 1,
         damageMultiplierWhenShotFromBehind: 1.5,
         graphicSource: Resources.SoldierUnit,
+        unitType: UnitType.Soldier,
         cost: {
             food: 2
         }
@@ -51,6 +53,7 @@ export const UnitConfigs = {
         stunTime: 1,
         damageMultiplierWhenShotFromBehind: 1.5,
         graphicSource: Resources.SoldierUnit,
+        unitType: UnitType.Scout,
         cost: {
             food: 2
         }
@@ -68,6 +71,7 @@ export const UnitConfigs = {
         stunTime: 1,
         damageMultiplierWhenShotFromBehind: 1.5,
         graphicSource: Resources.SoldierUnit,
+        unitType: UnitType.UnclaimedSoldier,
         cost: {
             food: 2
         }
@@ -87,6 +91,7 @@ export const UnitConfigs = {
         stunTime: 2,
         damageMultiplierWhenShotFromBehind: 1.5,
         graphicSource: Resources.SoldierZombie,
+        unitType: UnitType.Zombie,
         cost: {
             food: 0
         }

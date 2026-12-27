@@ -28,6 +28,7 @@ import { PlayerUnit } from "./units/playerUnits/playerUnit";
 import { SoldierUnit } from "./units/playerUnits/soldierUnit";
 import { ScoutUnit } from "./units/playerUnits/scoutUnit";
 import { UnclaimedUnit } from "./units/playerUnits/unclaimedUnit";
+import { UnitSpawnPoint } from "./units/unitSpawnPoint";
 
 export class EntitySpawner {
     private readonly combatants: Query<typeof CombatantComponent>;
@@ -136,7 +137,6 @@ export class EntitySpawner {
         return barricade;
     }
 
-
     spawnSoldierBarricade(posX: number): Barricade {
         const barricade = new Barricade(posX, 30, this.activeOrdersManager);
         this.scene.add(barricade);
@@ -204,5 +204,12 @@ export class EntitySpawner {
         const log = new Log(posX)
         this.scene.add(log)
         return log
+    }
+
+    spawnUnitSpawnPoint(posX: number) {
+        const unit = new UnitSpawnPoint(posX);
+        this.scene.add(unit);
+
+        return unit;
     }
 }
