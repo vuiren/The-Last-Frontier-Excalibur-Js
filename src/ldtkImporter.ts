@@ -2,6 +2,7 @@ import { FactoryProps, LdtkResource } from '@excaliburjs/plugin-ldtk';
 import { Scene } from 'excalibur';
 import { Resources } from './resources';
 import { EntitySpawner } from './tacticalFight/entitySpawner';
+import { Faction } from './constants';
 
 export interface LevelImportDeps {
     entitySpawner: EntitySpawner;
@@ -43,7 +44,11 @@ export function registerLevelFactories(
         },
 
         UnitSpawnPoint: ({ worldPos }: FactoryProps) => {
-            return entitySpawner.spawnUnitSpawnPoint(worldPos.x);
+            return entitySpawner.spawnUnitSpawnPoint(worldPos.x, Faction.Player);
+        },
+
+        UnitEnemySpawnPoint: ({ worldPos }: FactoryProps) => {
+            return entitySpawner.spawnUnitSpawnPoint(worldPos.x, Faction.Enemy);
         },
 
         // --- Player base (Buildings layer) ---

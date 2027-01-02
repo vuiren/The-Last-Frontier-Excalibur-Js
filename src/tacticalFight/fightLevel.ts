@@ -13,10 +13,10 @@ import { ActiveOrdersManager } from "./managers/activeOrdersManager";
 import { WinLoseManager } from "./managers/winLoseManager";
 import { Resources } from "../resources";
 import { CameraManager } from "./managers/cameraManager";
-import { FightOutcome, FightSceneData, UnitType } from "../constants";
+import { Faction, FightOutcome, FightSceneData, UnitType } from "../constants";
 import { Unit } from "./units/unit";
 
-export class FightLevel1 extends Scene {
+export class FightLevel extends Scene {
     protected resourcesManager!: ResourcesManager
     protected activeOrdersManager!: ActiveOrdersManager
     protected unitsCollisionManager!: UnitsCollisionManager;
@@ -35,9 +35,11 @@ export class FightLevel1 extends Scene {
     protected movingCameraRight = false;
     protected movingCameraLeft = false;
 
-    protected unitTypesToSpawn: UnitType[] = []
+    protected friendlyUnitTypesToSpawn: UnitType[] = []
+    protected enemyUnitTypesToSpawn: UnitType[] = []
     protected fightNodeId!: string;
-    protected unitsFromStrategyMap: Unit[] = []
+    protected friendlyUnitsFromStrategyMap: Unit[] = []
+    protected enemyUnitsFromStrategyMap: Unit[] = []
 
     override onInitialize(engine: Engine): void {
         this.wireUi();
@@ -82,26 +84,32 @@ export class FightLevel1 extends Scene {
 
         if (context.data === undefined) return
         const { friendlyUnitTypes, enemyUnitTypes, nodeId } = context.data;
-        this.unitTypesToSpawn = friendlyUnitTypes
+        this.friendlyUnitTypesToSpawn = friendlyUnitTypes
+        this.enemyUnitTypesToSpawn = enemyUnitTypes
         this.fightNodeId = nodeId
 
+        this.spawnUnits(friendlyUnitTypes, Faction.Player)
+        this.spawnUnits(enemyUnitTypes, Faction.Enemy)
+    }
+
+    private spawnUnits(unitsToSpawn: UnitType[], faction: Faction) {
         const unitsToSpawnQueue: UnitType[] = [];
-        this.unitTypesToSpawn.forEach(x => {
+        unitsToSpawn.forEach(x => {
             unitsToSpawnQueue.push(x)
         })
+
         const spawnPoints = this.world.query([UnitSpawnPointComponent]);
-        spawnPoints.entities.forEach(element => {
+        spawnPoints.entities.filter(x => x.get(UnitSpawnPointComponent).faction === faction).forEach(element => {
             if (unitsToSpawnQueue.length === 0) return
             const unitToSpawn = unitsToSpawnQueue.shift()
             switch (unitToSpawn) {
                 case UnitType.Soldier:
-                    this.unitsFromStrategyMap.push(this.entitySpawner.spawnSoldierUnit(element.get(UnitSpawnPointComponent).posX))
+                    this.friendlyUnitsFromStrategyMap.push(this.entitySpawner.spawnSoldierUnit(element.get(UnitSpawnPointComponent).posX))
                     break;
                 case UnitType.Zombie:
-                    //this.entitySpawner.spawnEnemyUnit(element.get(UnitSpawnPointComponent).posX)
+                    this.enemyUnitsFromStrategyMap.push(this.entitySpawner.spawnEnemyUnit(element.get(UnitSpawnPointComponent).posX, "enemyZombie"))
                     break
             }
-
         });
     }
 
@@ -244,7 +252,7 @@ export class FightLevel1 extends Scene {
         root.dataset.outcome = outcome;
         root.hidden = false;
 
-        const survivedPlayerUnitTypes = this.unitsFromStrategyMap.filter(x => !x.isKilled).map(x => x.unitType)
+        const survivedPlayerUnitTypes = this.friendlyUnitsFromStrategyMap.filter(x => !x.isKilled).map(x => x.unitType)
         //this.engine.timescale = 0.5;
 
         returnButton.onclick = () => {

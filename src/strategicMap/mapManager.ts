@@ -21,6 +21,7 @@ export class MapManager {
     private mapConnections: Record<string, MapNode[]> = {}
     private pawnsByNodeId = new Map<string, Set<MapPawn>>();
     private nodeByPawn = new Map<MapPawn, MapNode>();
+    private nodeById = new Map<string, MapNode>()
     private fightButtonsByNode = new Map<MapNode, StartFightButton>();
 
     private pawnsOnTheMove = new Set<MapPawn>()
@@ -28,6 +29,7 @@ export class MapManager {
 
     addNode(mapNode: MapNode) {
         this.mapNodes.push(mapNode)
+        this.nodeById.set(mapNode.nodeId, mapNode)
 
         mapNode.customEvents.on('nodeHovered', (x) => {
             this.customEvents.emit('nodeHovered', { mapNode: mapNode })
@@ -141,6 +143,10 @@ export class MapManager {
 
     getNodesByOwnership(owner: MapNodeOwnership) {
         return this.mapNodes.filter(x => x.owner === owner)
+    }
+
+    getNodeById(nodeId: string) {
+        return this.nodeById.has(nodeId) ? this.nodeById.get(nodeId) : undefined;
     }
 
     get EnemyMapNodes() {

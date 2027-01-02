@@ -46,11 +46,9 @@ export class StrategicMap extends Scene {
 
         if (!result) return;
 
-        const node = this.mapManager.mapNodes.find(
-            x => x.nodeId === result.nodeId
-        );
+        const node = this.mapManager.getNodeById(result.nodeId)
 
-        if (!node) return;
+        if (node === undefined) return;
         const nodePawns = this.mapManager.getPawnsAt(node)
 
         if (result.outcome === 'draw') {

@@ -97,4 +97,5 @@ export interface FightResultSceneData {
     nodeId: string;
     outcome: FightOutcome;
     survivedPlayerUnitTypes: UnitType[];
+    survivedEnemyUnitTypes: UnitType[];
 }

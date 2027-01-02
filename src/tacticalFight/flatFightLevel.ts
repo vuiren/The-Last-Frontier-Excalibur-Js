@@ -1,8 +1,8 @@
 import { importLdtkLevel } from "../ldtkImporter";
 import { Resources } from "../resources";
-import { FightLevel1 } from "./fightLevel1";
+import { FightLevel } from "./fightLevel";
 
-export class FlatFightLevel extends FightLevel1 {
+export class FlatFightLevel extends FightLevel {
     protected override loadLevel(): void {
         importLdtkLevel(this, {
             entitySpawner: this.entitySpawner,

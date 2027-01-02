@@ -29,6 +29,7 @@ import { SoldierUnit } from "./units/playerUnits/soldierUnit";
 import { ScoutUnit } from "./units/playerUnits/scoutUnit";
 import { UnclaimedUnit } from "./units/playerUnits/unclaimedUnit";
 import { UnitSpawnPoint } from "./units/unitSpawnPoint";
+import { Faction } from "../constants";
 
 export class EntitySpawner {
     private readonly combatants: Query<typeof CombatantComponent>;
@@ -206,8 +207,8 @@ export class EntitySpawner {
         return log
     }
 
-    spawnUnitSpawnPoint(posX: number) {
-        const unit = new UnitSpawnPoint(posX);
+    spawnUnitSpawnPoint(posX: number, faction: Faction) {
+        const unit = new UnitSpawnPoint(posX, faction);
         this.scene.add(unit);
 
         return unit;

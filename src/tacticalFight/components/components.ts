@@ -7,6 +7,7 @@ import { Builder } from "../units/cityUnits/builder";
 import { UnemployedUnit } from "../units/cityUnits/unemployed";
 import { InGameLabel } from "../inGameLabel";
 import { CityUnit } from "../units/cityUnits/cityUnit";
+import { Faction } from "../../constants";
 
 export class CombatantComponent extends Component {
     constructor(public readonly combatant: ICombatant) { super(); }
@@ -314,5 +315,5 @@ export class AssignedDemolishTaskComponent extends Component {
 }
 
 export class UnitSpawnPointComponent extends Component {
-    constructor(public readonly posX: number) { super() }
+    constructor(public readonly posX: number, public readonly faction: Faction) { super() }
 }

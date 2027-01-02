@@ -1,6 +1,6 @@
 import { Color, DisplayMode, Engine, FadeInOut } from "excalibur";
 import { loader } from "./resources";
-import { FightLevel1 } from "./tacticalFight/fightLevel1";
+import { FightLevel } from "./tacticalFight/fightLevel";
 import { HubLevel } from "./tacticalFight/hubLevel";
 import { StrategicMap } from "./strategicMap/strategicMap";
 import { FlatFightLevel } from "./tacticalFight/flatFightLevel";
@@ -16,7 +16,7 @@ const game = new Engine({
   pixelArt: true, // pixelArt will turn on the correct settings to render pixel art without jaggies or shimmering artifacts
   scenes: {
     start: HubLevel,
-    fight: FightLevel1,
+    fight: FightLevel,
     strategicMap: StrategicMap,
     flatFightLevel: FlatFightLevel,
   },
